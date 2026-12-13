@@ -22,8 +22,13 @@ public partial class SalesOrderReportFilterViewModel : ViewModelBase
 
     private List<Product> _allProducts = new();
 
-    [ObservableProperty] private bool _isLoading;
-    [ObservableProperty] private bool _dialogResult;
+    // true khi chính code đang gán Kỳ/Từ/Đến — để việc điền ngày theo kỳ không bị coi là người dùng sửa tay.
+    private bool _applyingPeriod;
+
+    [ObservableProperty] private bool   _isLoading;
+    [ObservableProperty] private bool   _dialogResult;
+    [ObservableProperty] private bool   _hasError;
+    [ObservableProperty] private string _errorMessage = string.Empty;
 
     [ObservableProperty] private ISearchableItem? _selectedEmployee;
     [ObservableProperty] private ISearchableItem? _selectedCustomer;
@@ -102,6 +107,27 @@ public partial class SalesOrderReportFilterViewModel : ViewModelBase
     partial void OnSelectedCategoryChanged(string? value) => ApplyProductFilter();
     partial void OnSelectedPeriodChanged(string value) => ApplyPeriodPreset(value);
 
+    // 2026-12-02: người dùng tự chọn ngày (vd. 30/11) mà ô "Kỳ báo cáo" vẫn hiện "Hôm nay" → số liệu xem
+    // theo ngày nhưng nhãn kỳ báo sai. Sửa Từ/Đến thì Kỳ tự chuyển sang kỳ có sẵn khớp khoảng ngày đó
+    // (vd. 30/11 khi hôm nay 01/12 → "Hôm qua"), không kỳ nào khớp thì "Tùy chỉnh".
+    partial void OnFromDateChanged(DateTime? value) => SyncPeriodWithDates();
+    partial void OnToDateChanged(DateTime? value)   => SyncPeriodWithDates();
+
+    private void SyncPeriodWithDates()
+    {
+        if (_applyingPeriod) return;
+
+        var target = FromDate is { } from && ToDate is { } to
+            ? SalesOrderReportPeriods.Match(from, to, DateTime.Today, SelectedPeriod) ?? SalesOrderReportPeriods.Custom
+            : SalesOrderReportPeriods.Custom;
+        if (target == SelectedPeriod) return;
+
+        var wasApplying = _applyingPeriod;
+        _applyingPeriod = true;
+        SelectedPeriod  = target;   // "Tùy chỉnh" → Range = null nên không ghi đè ngày vừa nhập
+        _applyingPeriod = wasApplying;
+    }
+
     partial void OnAreAllProductsSelectedChanged(bool value)
     {
         foreach (var item in ProductItems) item.IsSelected = value;
@@ -124,57 +150,35 @@ public partial class SalesOrderReportFilterViewModel : ViewModelBase
 
     private void ApplyPeriodPreset(string period)
     {
-        var today = DateTime.Today;
-        switch (period)
-        {
-            case SalesOrderReportPeriods.Today:
-                FromDate = today; ToDate = today;
-                break;
-            case SalesOrderReportPeriods.Yesterday:
-                FromDate = today.AddDays(-1); ToDate = today.AddDays(-1);
-                break;
-            case SalesOrderReportPeriods.ThisWeek:
-                FromDate = StartOfWeek(today); ToDate = today;
-                break;
-            case SalesOrderReportPeriods.LastWeek:
-                var lastWeekStart = StartOfWeek(today).AddDays(-7);
-                FromDate = lastWeekStart; ToDate = lastWeekStart.AddDays(6);
-                break;
-            case SalesOrderReportPeriods.ThisMonth:
-                FromDate = new DateTime(today.Year, today.Month, 1);
-                ToDate   = new DateTime(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month));
-                break;
-            case SalesOrderReportPeriods.LastMonth:
-                var lastMonth = today.AddMonths(-1);
-                FromDate = new DateTime(lastMonth.Year, lastMonth.Month, 1);
-                ToDate   = new DateTime(lastMonth.Year, lastMonth.Month, DateTime.DaysInMonth(lastMonth.Year, lastMonth.Month));
-                break;
-            case SalesOrderReportPeriods.MonthToDate:
-                FromDate = new DateTime(today.Year, today.Month, 1);
-                ToDate   = today;
-                break;
-            case SalesOrderReportPeriods.ThisQuarter:
-                var quarterStartMonth = ((today.Month - 1) / 3) * 3 + 1;
-                FromDate = new DateTime(today.Year, quarterStartMonth, 1);
-                ToDate   = today;
-                break;
-            case SalesOrderReportPeriods.ThisYear:
-                FromDate = new DateTime(today.Year, 1, 1);
-                ToDate   = today;
-                break;
-            case SalesOrderReportPeriods.Custom:
-                break;
-        }
+        if (SalesOrderReportPeriods.Range(period, DateTime.Today) is not { } range) return;
+
+        var wasApplying = _applyingPeriod;
+        _applyingPeriod = true;
+        FromDate = range.From;
+        ToDate   = range.To;
+        _applyingPeriod = wasApplying;
     }
 
-    private static DateTime StartOfWeek(DateTime date)
-    {
-        var diff = (7 + (date.DayOfWeek - DayOfWeek.Monday)) % 7;
-        return date.AddDays(-diff).Date;
-    }
-
+    // 2026-12-02: "Đồng ý" chỉ chạy khi đã chọn đủ từng bước — kỳ/ngày hợp lệ và ít nhất 1 mặt hàng.
+    // Trước đây để trống mặt hàng / ngày vẫn xem được báo cáo (BuildFilter coi rỗng là "tất cả").
     [RelayCommand]
-    private void Submit() => DialogResult = true;
+    private void Submit()
+    {
+        HasError = false;
+        if (FromDate is null || ToDate is null)
+        {
+            HasError = true; ErrorMessage = "Vui lòng chọn Từ ngày và Đến ngày."; return;
+        }
+        if (FromDate > ToDate)
+        {
+            HasError = true; ErrorMessage = "Từ ngày phải trước hoặc bằng Đến ngày."; return;
+        }
+        if (!ProductItems.Any(p => p.IsSelected))
+        {
+            HasError = true; ErrorMessage = "Vui lòng chọn ít nhất một mặt hàng."; return;
+        }
+        DialogResult = true;
+    }
 
     [RelayCommand]
     private void Cancel() => DialogResult = false;
@@ -182,6 +186,7 @@ public partial class SalesOrderReportFilterViewModel : ViewModelBase
     [RelayCommand]
     private void ClearFilters()
     {
+        HasError            = false;
         SelectedEmployee    = null;
         SelectedCustomer    = null;
         SelectedUnit        = AllOption;

@@ -26,4 +26,13 @@ public class SalesOrderReportLineDto
     [JsonPropertyName("amount")]            public decimal  Amount           { get; set; }
     [JsonPropertyName("tax_rate")]          public decimal  TaxRate          { get; set; }
     [JsonPropertyName("tax_amount")]        public decimal  TaxAmount        { get; set; }
+
+    // 2026-12-02: bộ cột "Sổ chi tiết bán hàng" khớp MISA — công thức tính nằm ở BE
+    // (GetSalesOrderReportUseCase). Dòng IsReturn = chứng từ hàng bán bị trả lại (OrderId là Id chứng
+    // từ TRẢ LẠI, không mở được popup Chứng từ bán hàng).
+    [JsonPropertyName("is_return")]         public bool     IsReturn         { get; set; }
+    [JsonPropertyName("sales_amount")]      public decimal  SalesAmount      { get; set; }
+    [JsonPropertyName("discount_amount")]   public decimal  DiscountAmount   { get; set; }
+    [JsonPropertyName("return_quantity")]   public int      ReturnQuantity   { get; set; }
+    [JsonPropertyName("return_value")]      public decimal  ReturnValue      { get; set; }
 }

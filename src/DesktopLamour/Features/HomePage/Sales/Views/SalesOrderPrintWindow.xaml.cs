@@ -52,47 +52,20 @@ public partial class SalesOrderPrintWindow : Window
     private static readonly double A5PageWidth  = 148 * MmToDip;
     private static readonly double A5PageHeight = 210 * MmToDip;
 
-    // Font size bảng tăng thêm 1 nấc (12 → 13, 2026-08-20) nên các cột số hẹp cần rộng thêm; lấy tiếp
-    // từ TÊN SẢN PHẨM (đã chấp nhận wrap nhiều dòng — xem EstimateContentHeight) vì cột này co giãn
-    // được, còn STT/CK/ĐƠN GIÁ/THÀNH TIỀN/TỔNG CỘNG chứa số/% không được xuống hàng. Tổng vẫn giữ 490
-    // để không đổi ngân sách bề ngang đã kiểm chứng vừa khít trang A5.
-    // 2026-08-28: header "THÀNH TIỀN"/"THUẾ SUẤT"/"TỔNG CỘNG" (in đậm, chữ dài hơn giá trị bên dưới)
-    // vẫn bị xuống 2 dòng ở các cột này dù đã nới lần trước — lấy thêm width từ TÊN SẢN PHẨM/SL/
-    // CK (%) (không đổi tổng 490), kèm giảm FontSize riêng cho header (xem HeaderRow) để chắc chắn
-    // nằm gọn 1 hàng.
-    // 2026-08-28 (lần 2): "THUẾ SUẤT" (60) vẫn vỡ dòng dù "TỔNG CỘNG" cùng 9 ký tự đã gọn ở 84 —
-    // nới THUẾ SUẤT lên bằng TỔNG CỘNG (84) + hạ thêm HeaderFontSize (11 → 10). THÀNH TIỀN/THUẾ
-    // SUẤT/TỔNG CỘNG (82/84/84) giờ đã xác nhận không vỡ dòng — KHÔNG đổi 3 giá trị này nữa.
-    // 2026-08-28 (lần 3): nới rộng lại lần 2 lấy quá nhiều từ TÊN SẢN PHẨM (114 → 76) khiến tên sản
-    // phẩm ngắn/trung bình (trước đó không vỡ dòng) giờ vỡ 2-3 dòng — lấy lại width cho TÊN SẢN
-    // PHẨM (76 → 94) từ STT/SL/ĐƠN GIÁ/CK (%) (vốn dư nhiều so với dữ liệu thực — số/% ngắn), không
-    // đụng tới 3 cột đã xác nhận ổn ở trên. Tên sản phẩm rất dài vẫn có thể vỡ dòng (chấp nhận được,
-    // xem EstimateContentHeight) nhưng tên ngắn/trung bình giờ nằm gọn hơn nhiều so với lần 2.
-    // 2026-08-28 (lần 4): lần 3 lấy quá tay từ STT (20, header "STT" 3 ký tự cũng vỡ dòng) và SL
-    // (18, số lượng 3 chữ số như "100" vỡ dòng) — nới STT 20→26, SL 18→26, bù lại bằng cách nhường
-    // 10 từ TÊN SẢN PHẨM (94→84, chấp nhận đánh đổi ngược một phần lần 3) + 4 từ CK (%) (46→42,
-    // "0,00%"/"40,00%" vẫn đủ chỗ ở font 13). KHÔNG đụng ĐƠN GIÁ (62) — đơn giá 7 chữ số dạng
-    // "1.600.000" cần đủ chỗ, không còn dư để cắt thêm như STT/SL/CK (%).
-    // 2026-09-01: cột "THUẾ SUẤT" (index 6, 84) tách làm 2 cột vật lý 42+42 — KHÔNG đổi tổng bề
-    // rộng (490) hay bề rộng hiển thị của THUẾ SUẤT (vẫn 84, ColumnSpan=2 ở Header/Data/Deposit
-    // row, xem TaxRateColumnIndex) — mục đích DUY NHẤT là cho hàng "Tổng tiền thanh toán" 1 điểm
-    // chia mới ở GIỮA cột Thuế suất, để ô số tiền lấy thêm nửa cột đó (= 1,5 cột: nửa Thuế suất +
-    // trọn Tổng cộng) thay vì đúng 1 cột Tổng cộng như trước — theo yêu cầu fix lệch viền phải.
-    // 2026-09-16 (theo yêu cầu, tên sản phẩm dài hay vỡ dòng): lấy 12 từ THUẾ SUẤT (84 → 72, mỗi
-    // nửa cột vật lý 42 → 36 — dữ liệu thật chỉ "8%"/"10%" nên còn rất dư chỗ; header "THUẾ SUẤT"
-    // ở 60 từng vỡ dòng theo ghi chú 2026-08-28 (lần 2), 72 vẫn còn cách xa mốc đó) sang TÊN SẢN
-    // PHẨM (84 → 96). KHÔNG đụng STT/SL/ĐƠN GIÁ/CK (%)/THÀNH TIỀN/TỔNG CỘNG — đã canh chỉnh xong ở
-    // các lần trước. Tổng vẫn giữ nguyên 490.
-    // 2026-09-18 (theo yêu cầu, THUẾ SUẤT vẫn còn dư chỗ / tên sản phẩm cần dài hơn nữa): lấy thêm
-    // 8 từ THUẾ SUẤT (72 → 64, mỗi nửa cột vật lý 36 → 32 — vẫn cách xa mốc 60 đã biết là vỡ dòng
-    // ở ghi chú 2026-08-28, còn margin 4 để an toàn) sang TÊN SẢN PHẨM (96 → 104). KHÔNG đụng các
-    // cột còn lại. Tổng vẫn giữ nguyên 490.
-    private static readonly int[] ProductTableColumnWidths = { 26, 104, 26, 62, 42, 82, 32, 32, 84 };
+    // STT | TÊN SẢN PHẨM (2 cột vật lý) | SL | ĐƠN GIÁ | CK (%) | THÀNH TIỀN — tổng 490, vừa khít
+    // bề ngang trang A5, muốn nới cột nào phải lấy từ cột khác.
+    // 2026-12-13 (khớp mẫu MISA): chỉ còn 1 cột tiền THÀNH TIỀN (bỏ THUẾ SUẤT, TỔNG CỘNG) — thuế và
+    // tổng thanh toán nằm ở 3 dòng cuối bảng, số tiền thẳng dưới cột THÀNH TIỀN.
+    private static readonly int[] ProductTableColumnWidths = { 26, 174, 54, 26, 70, 40, 100 };
 
-    // Cột "THUẾ SUẤT" giờ trải trên 2 cột vật lý liền nhau (index 6 và 7) — Header/Data/Deposit row
-    // phải tự ColumnSpan=2 tại đây để hiển thị y hệt 1 cột 84 như trước (không đổi giao diện các
-    // hàng đó), chỉ hàng Tổng tiền thanh toán mới thật sự tách rời 2 nửa này.
-    private const int TaxRateColumnIndex = 6;
+    // Số ô "logic" của 1 dòng hàng — ô TÊN SẢN PHẨM chiếm 2 cột vật lý, chỉ để dòng "Thuế suất /
+    // Tiền thuế" chia được đôi ở khoảng giữa bảng.
+    private const int ProductNameColumnSpan = 2;
+
+    // Khối thông tin khách hàng (Tên/Điện thoại/Địa chỉ/PT giao hàng/PT thanh toán) — font & khoảng
+    // cách dòng cho thoáng như hoá đơn MISA. Dòng Tên khách hàng dùng CustomerInfoFontSize + 1.
+    private const double CustomerInfoFontSize = 15;
+    private const double CustomerInfoLineGap  = 8;
 
     private static readonly SolidColorBrush OuterBorderBrush = new(Color.FromRgb(0x9D, 0xC1, 0xE0));
 
@@ -213,20 +186,26 @@ public partial class SalesOrderPrintWindow : Window
         content.Blocks.Add(titleTable);
 
         // Customer info
-        content.Blocks.Add(new Paragraph(new Run($"Tên khách hàng: {order.CustomerName}")) { FontWeight = FontWeights.Bold, FontSize = 14, Margin = new Thickness(0, 0, 0, 4) });
+        // 2026-12-02 (theo yêu cầu, khớp MISA): khối thông tin khách hàng từng chen sát nhau (font 13-14,
+        // cách dòng 4) — tăng font lên CustomerInfoFontSize và cách dòng CustomerInfoLineGap cho thoáng
+        // như hoá đơn MISA; nhãn "Tên khách hàng:" để thường, chỉ tên khách in đậm (giống MISA).
+        var customerNamePara = new Paragraph { FontSize = CustomerInfoFontSize + 1, Margin = new Thickness(0, 0, 0, CustomerInfoLineGap) };
+        customerNamePara.Inlines.Add(new Run("Tên khách hàng: "));
+        customerNamePara.Inlines.Add(new Bold(new Run(order.CustomerName)));
+        content.Blocks.Add(customerNamePara);
         // Ẩn hẳn dòng "Điện thoại" (không chỉ để trống sau dấu ":") khi tên khách hàng đã bị gõ
         // đè khác tên thật — customerPhone truyền vào null trong trường hợp đó (xem ShowPrintPreview).
         if (!string.IsNullOrWhiteSpace(customerPhone))
-            content.Blocks.Add(new Paragraph(new Run($"Điện thoại: {customerPhone}")) { Margin = new Thickness(0, 0, 0, 4) });
-        content.Blocks.Add(new Paragraph(new Run($"Địa chỉ: {customerAddress}")) { Margin = new Thickness(0, 0, 0, 4) });
+            content.Blocks.Add(new Paragraph(new Run($"Điện thoại: {customerPhone}")) { FontSize = CustomerInfoFontSize, Margin = new Thickness(0, 0, 0, CustomerInfoLineGap) });
+        content.Blocks.Add(new Paragraph(new Run($"Địa chỉ: {customerAddress}")) { FontSize = CustomerInfoFontSize, Margin = new Thickness(0, 0, 0, CustomerInfoLineGap) });
         // "PT giao hàng"/"PT thanh toán": dùng bảng 2 cột cố định thay vì nối chuỗi với khoảng
         // trắng cứng — trước đây vị trí "PT thanh toán" bị xô lệch tuỳ độ dài DeliveryMethod.
-        var deliveryPaymentTable = new Table { CellSpacing = 0, Margin = new Thickness(0, 0, 0, 8) };
+        var deliveryPaymentTable = new Table { CellSpacing = 0, Margin = new Thickness(0, 0, 0, 12) };
         deliveryPaymentTable.Columns.Add(new TableColumn { Width = new GridLength(245) });
         deliveryPaymentTable.Columns.Add(new TableColumn { Width = new GridLength(245) });
         var deliveryPaymentRow = new TableRow();
-        deliveryPaymentRow.Cells.Add(new TableCell(new Paragraph(new Run($"PT giao hàng: {order.DeliveryMethod}"))));
-        deliveryPaymentRow.Cells.Add(new TableCell(new Paragraph(new Run($"PT thanh toán: {order.PaymentMethod}"))));
+        deliveryPaymentRow.Cells.Add(new TableCell(new Paragraph(new Run($"PT giao hàng: {order.DeliveryMethod}")) { FontSize = CustomerInfoFontSize }));
+        deliveryPaymentRow.Cells.Add(new TableCell(new Paragraph(new Run($"PT thanh toán: {order.PaymentMethod}")) { FontSize = CustomerInfoFontSize }));
         var deliveryPaymentGroup = new TableRowGroup();
         deliveryPaymentGroup.Rows.Add(deliveryPaymentRow);
         deliveryPaymentTable.RowGroups.Add(deliveryPaymentGroup);
@@ -238,105 +217,75 @@ public partial class SalesOrderPrintWindow : Window
             table.Columns.Add(new TableColumn { Width = new GridLength(width) });
 
         var rowGroup = new TableRowGroup();
-        rowGroup.Rows.Add(HeaderRow("STT", "TÊN SẢN PHẨM", "SL", "ĐƠN GIÁ", "CK (%)", "THÀNH TIỀN", "THUẾ SUẤT", "TỔNG CỘNG"));
+        rowGroup.Rows.Add(HeaderRow("STT", "TÊN SẢN PHẨM", "SL", "ĐƠN GIÁ", "CK (%)", "THÀNH TIỀN"));
 
         int stt = 1;
         foreach (var line in order.Lines)
         {
-            // Hàng khuyến mại: không hiển thị Đơn giá/CK/Thành tiền/Thuế suất/Tổng cộng (đều = 0).
+            // Hàng khuyến mại: không hiển thị Đơn giá/CK/Thành tiền (đều = 0).
             if (line.IsPromotion)
             {
                 rowGroup.Rows.Add(DataRow(
-                    stt++.ToString(),
+                    FormatStt(stt++),
                     $"{line.ProductName} (Hàng khuyến mãi không thu tiền)",
                     line.Quantity.ToString(),
-                    "", "", "", "", ""));
+                    "", "", ""));
                 continue;
             }
 
             // Dòng Trừ cọc (sản phẩm cọc, Thành tiền âm): in dạng "(300.000)" đỏ, các cột khác trống.
             if (line.IsDepositProduct && line.Amount < 0m)
             {
-                rowGroup.Rows.Add(DepositDeductionRow(stt++, line.ProductName, line.Amount));
+                rowGroup.Rows.Add(DepositDeductionRow(FormatStt(stt++), line.ProductName, line.Amount));
                 continue;
             }
 
-            // Đơn giá đã xoá (= 0) và Thành tiền = 0: để trống Đơn giá/CK/Thành tiền/Thuế suất/Tổng
-            // cộng thay vì in hàng loạt số 0 gây rối — giữ lại tên + SL. Dòng Đặt cọc (Thành tiền
+            // Đơn giá đã xoá (= 0) và Thành tiền = 0: để trống Đơn giá/CK/Thành tiền
+            // thay vì in hàng loạt số 0 gây rối — giữ lại tên + SL. Dòng Đặt cọc (Thành tiền
             // nhập tay ≠ 0) không rơi vào nhánh này.
             if (line.UnitPrice == 0m && line.Amount == 0m)
             {
                 rowGroup.Rows.Add(DataRow(
-                    stt++.ToString(),
+                    FormatStt(stt++),
                     line.ProductName,
                     line.Quantity.ToString(),
-                    "", "", "", "", ""));
+                    "", "", ""));
                 continue;
             }
 
-            var lineTotal = line.Amount + line.TaxAmount;
-
-            // Dòng "Đặt cọc" (sản phẩm IsDepositProduct): Đơn giá/CK/Thuế suất vô nghĩa (số tiền
+            // Dòng "Đặt cọc" (sản phẩm IsDepositProduct): Đơn giá/CK vô nghĩa (số tiền
             // cọc nhập tay qua Thành tiền thủ công, không phải Quantity × UnitPrice) — để trống
             // giống cách dòng khuyến mại ẩn các cột không áp dụng.
             rowGroup.Rows.Add(DataRow(
-                stt++.ToString(),
+                FormatStt(stt++),
                 line.ProductName,
                 line.Quantity.ToString(),
                 line.IsDepositProduct ? "" : FormatMoney(line.UnitPrice),
-                // 2026-09-13: thêm lại "%" theo yêu cầu (trước đây bỏ vì vỡ dòng ở font 13 — xem
-                // DataRow, cột này (index 4) giờ tự giảm FontSize riêng để "35,00%" nằm gọn 1 dòng).
-                line.IsDepositProduct ? "" : $"{line.DiscountRate.ToString("N2", CultureInfo.GetCultureInfo("vi-VN"))}%",
-                FormatMoney(line.Amount),
-                // Không có thuế (0%) → để trống ô, không in "0%".
-                line.IsDepositProduct || line.TaxRate == 0m ? "" : $"{line.TaxRate:0}%",
-                FormatMoney(lineTotal)));
+                // "35%", "40%" — không in ",00"; giữ phần lẻ nếu có (vd "37,5%").
+                line.IsDepositProduct ? "" : $"{line.DiscountRate.ToString("0.##", CultureInfo.GetCultureInfo("vi-VN"))}%",
+                FormatMoney(line.Amount)));
         }
 
-        // Tổng tiền thanh toán + Ghi chú đơn hàng — thêm làm 2 hàng cuối của CÙNG bảng sản phẩm
-        // (ColumnSpan hết các cột) thay vì 3 Table riêng biệt, để mép các hàng liền nhau, không
-        // có khoảng cách/border đôi giữa bảng sản phẩm và 2 hàng này.
+        // 3 dòng tổng + Ghi chú đơn hàng — thêm làm các hàng cuối của CÙNG bảng sản phẩm (ColumnSpan)
+        // thay vì Table riêng, để mép các hàng liền nhau, không có khoảng cách/border đôi.
         //
         // Dòng Trừ cọc là 1 SalesOrderLine bình thường (Thành tiền âm) nên order.TotalAmount +
         // order.TotalTaxAmount đã bao gồm khoản trừ — không cần trừ thêm gì ở đây.
         var netGrandTotal = order.TotalAmount + order.TotalTaxAmount;
-        // 2 ô riêng (nhãn span hết trừ cột cuối + số tiền span đúng 1 cột cuối, thẳng hàng dưới
-        // "TỔNG CỘNG") thay vì 1 ô gộp span hết bảng — khớp mẫu hoá đơn tham chiếu (đường kẻ dọc
-        // ngăn nhãn và số tiền, số tiền canh dưới cột Tổng cộng).
-        // 2026-09-13: bỏ in đậm nhãn "Tổng tiền thanh toán" theo yêu cầu — chỉ giữ đậm ở số tiền
-        // (totalValuePara ngay dưới) để số tiền nổi bật hơn nhãn.
-        var totalLabelPara = new Paragraph(new Run("Tổng tiền thanh toán :"))
-        {
-            TextAlignment = TextAlignment.Right,
-            FontSize      = 16,
-            Margin        = new Thickness(0),
-        };
-        var totalValuePara = new Paragraph(new Bold(new Run(FormatMoney(netGrandTotal))))
-        {
-            TextAlignment = TextAlignment.Right,
-            FontSize      = 16,
-            Margin        = new Thickness(0),
-        };
-        // 2026-09-01: ô số tiền trước đây span đúng 1 cột (= TỔNG CỘNG, 84) khiến viền phải bị lệch
-        // ra ngoài khung một chút so với ảnh mẫu — đổi thành 1,5 cột thật (nửa THUẾ SUẤT + trọn TỔNG
-        // CỘNG = 42+84 = 126) bằng cách tách THUẾ SUẤT thành 2 cột vật lý (xem TaxRateColumnIndex).
-        // Nhãn nhường lại đúng nửa cột đó — ColumnSpan giảm từ (Length-1) xuống (Length-2).
-        var totalRow = new TableRow();
-        totalRow.Cells.Add(new TableCell(totalLabelPara)
-        {
-            ColumnSpan      = ProductTableColumnWidths.Length - 2,
-            BorderBrush     = Brushes.Black,
-            BorderThickness = new Thickness(0.5),
-            Padding         = new Thickness(6, 6, 6, 6),
-        });
-        totalRow.Cells.Add(new TableCell(totalValuePara)
-        {
-            ColumnSpan      = 2,
-            BorderBrush     = Brushes.Black,
-            BorderThickness = new Thickness(0.5),
-            Padding         = new Thickness(6, 6, 6, 6),
-        });
-        rowGroup.Rows.Add(totalRow);
+
+        // Đơn có nhiều mức thuế thì liệt kê hết ("8%, 10%"); không dòng nào chịu thuế thì để trống.
+        var taxRates = string.Join(", ", order.Lines
+            .Where(l => !l.IsPromotion && !l.IsDepositProduct && l.TaxRate != 0m && l.Amount != 0m)
+            .Select(l => l.TaxRate)
+            .Distinct()
+            .OrderBy(r => r)
+            .Select(r => $"{r.ToString("0.##", CultureInfo.GetCultureInfo("vi-VN"))}%"));
+
+        // 2026-12-13 (theo mẫu hoá đơn GTGT người dùng gửi): Cộng tiền hàng / Thuế suất + Tiền thuế /
+        // Tổng cộng tiền thanh toán.
+        rowGroup.Rows.Add(TotalRow("Cộng tiền hàng", "Total amount", order.TotalAmount));
+        rowGroup.Rows.Add(TaxRow(taxRates, order.TotalTaxAmount));
+        rowGroup.Rows.Add(TotalRow("Tổng cộng tiền thanh toán", "Total payment", netGrandTotal));
 
         // Ghi chú đơn hàng — always rendered as a bordered row, empty or not.
         // 2026-09-13: bỏ in đậm nhãn "GHI CHÚ ĐƠN HÀNG" theo yêu cầu.
@@ -359,8 +308,8 @@ public partial class SalesOrderPrintWindow : Window
         content.Blocks.Add(new Paragraph(new Run($"Ngày {order.DocumentDate.Day:D2} Tháng {order.DocumentDate.Month:D2} Năm {order.DocumentDate.Year}"))
         {
             TextAlignment = TextAlignment.Right,
-            FontSize      = 13,
-            Margin        = new Thickness(0, 8, 0, 22),
+            FontSize      = 14,
+            Margin        = new Thickness(0, 10, 0, 24),
         });
 
         var signTable = new Table { CellSpacing = 0 };
@@ -368,7 +317,7 @@ public partial class SalesOrderPrintWindow : Window
         var signRow = new TableRow();
         foreach (var label in new[] { "Thủ kho", "Người nhận hàng", "Nhân viên giao hàng", "Người viết hóa đơn" })
         {
-            signRow.Cells.Add(new TableCell(new Paragraph(new Bold(new Run(label))) { TextAlignment = TextAlignment.Center, FontSize = 13 })
+            signRow.Cells.Add(new TableCell(new Paragraph(new Bold(new Run(label))) { TextAlignment = TextAlignment.Center, FontSize = 14 })
             {
                 // Extra bottom padding leaves blank space below the label for an actual signature.
                 Padding = new Thickness(3, 3, 3, 48),
@@ -393,12 +342,81 @@ public partial class SalesOrderPrintWindow : Window
         return doc;
     }
 
+    private const double TotalLabelFontSize   = 12;
+    private const double TotalEnglishFontSize = 10;
+    private const double TotalValueFontSize   = 14;
+
+    private static Paragraph TotalLabel(string vietnamese, string english, TextAlignment alignment)
+    {
+        var para = new Paragraph { TextAlignment = alignment, FontSize = TotalLabelFontSize, Margin = new Thickness(0) };
+        para.Inlines.Add(new Bold(new Run(vietnamese + " ")));
+        para.Inlines.Add(new Italic(new Run($"({english}):")) { FontSize = TotalEnglishFontSize });
+        return para;
+    }
+
+    private static TableCell BorderedCell(Paragraph para, int columnSpan, Thickness border) => new(para)
+    {
+        ColumnSpan      = columnSpan,
+        BorderBrush     = Brushes.Black,
+        BorderThickness = border,
+        Padding         = new Thickness(3, 6, 3, 6),
+    };
+
+    private static TableCell TotalValueCell(decimal value) => BorderedCell(
+        new Paragraph(new Bold(new Run(FormatMoney(value))))
+        {
+            TextAlignment = TextAlignment.Right,
+            FontSize      = TotalValueFontSize,
+            Margin        = new Thickness(0),
+        },
+        1, new Thickness(0.5));
+
+    private static TableRow TotalRow(string vietnamese, string english, decimal value)
+    {
+        var row = new TableRow();
+        row.Cells.Add(BorderedCell(TotalLabel(vietnamese, english, TextAlignment.Right),
+            ProductTableColumnWidths.Length - 1, new Thickness(0.5)));
+        row.Cells.Add(TotalValueCell(value));
+        return row;
+    }
+
+    // Dòng giữa: "Thuế suất GTGT" bên trái, "Tiền thuế GTGT" bên phải, không kẻ vạch ngăn giữa 2 nhãn.
+    private static TableRow TaxRow(string taxRates, decimal taxAmount)
+    {
+        const int rateColumnSpan = 2;
+        var ratePara = TotalLabel("Thuế suất GTGT", "VAT rate", TextAlignment.Left);
+        // Đường chấm dưới số thuế suất như mẫu MISA; NBSP hai bên để đường chấm dài hơn con số.
+        ratePara.Inlines.Add(new Run(" "));
+        ratePara.Inlines.Add(new Run($"\u00a0\u00a0\u00a0{taxRates}\u00a0\u00a0\u00a0")
+        {
+            TextDecorations = new TextDecorationCollection
+            {
+                new TextDecoration
+                {
+                    Location = TextDecorationLocation.Underline,
+                    Pen      = new Pen(Brushes.Black, 1) { DashStyle = DashStyles.Dot },
+                },
+            },
+        });
+
+        var row = new TableRow();
+        row.Cells.Add(BorderedCell(ratePara, rateColumnSpan, new Thickness(0.5, 0.5, 0, 0.5)));
+        row.Cells.Add(BorderedCell(TotalLabel("Tiền thuế GTGT", "VAT Amount", TextAlignment.Right),
+            ProductTableColumnWidths.Length - 1 - rateColumnSpan, new Thickness(0, 0.5, 0.5, 0.5)));
+        row.Cells.Add(TotalValueCell(taxAmount));
+        return row;
+    }
+
+    private const int AmountColumnIndex = 5;
+
+    private static string FormatStt(int stt) => stt.ToString("00");
+
     // Cột "TÊN SẢN PHẨM" luôn ở index 1 trong mọi hàng của bảng sản phẩm — căn trái (chuẩn hóa
     // đơn thông dụng), các cột còn lại (số lượng/tiền/%) căn giữa.
     private const int ProductNameColumnIndex = 1;
 
     // Header dùng font nhỏ hơn data (11 thay vì 13 kế thừa từ FlowDocument) — nhãn cột in đậm
-    // ("THÀNH TIỀN"/"THUẾ SUẤT"/"TỔNG CỘNG") dài hơn giá trị bên dưới nên dễ vỡ dòng hơn dữ liệu dù
+    // ("THÀNH TIỀN") dài hơn giá trị bên dưới nên dễ vỡ dòng hơn dữ liệu dù
     // cùng font size; hạ riêng font header (không đụng font data) để chắc chắn nằm gọn 1 hàng.
     private const double HeaderFontSize = 10;
 
@@ -417,17 +435,13 @@ public partial class SalesOrderPrintWindow : Window
                 BorderBrush     = Brushes.Black,
                 BorderThickness = new Thickness(0.5),
             };
-            // THUẾ SUẤT trải trên 2 cột vật lý (xem TaxRateColumnIndex) — span cả 2 để hiển thị y hệt
-            // 1 cột như trước, không đổi giao diện hàng tiêu đề.
-            if (i == TaxRateColumnIndex) cell.ColumnSpan = 2;
+            if (i == ProductNameColumnIndex) cell.ColumnSpan = ProductNameColumnSpan;
             row.Cells.Add(cell);
         }
         return row;
     }
 
-    // CK (%)/THUẾ SUẤT (index 4/TaxRateColumnIndex) dùng font nhỏ hơn data thường (13 → 11) —
-    // 2026-09-13: theo yêu cầu "thuế suất cho nhỏ lại" + thêm lại "%" vào CK khiến chuỗi dài hơn,
-    // hạ font riêng 2 cột này để không vỡ dòng trong 2 cột hẹp cố định (42/84px).
+    // CK (%) nằm trong cột hẹp nên dùng font nhỏ hơn data thường để "37,5%" không xuống dòng.
     private const int DiscountRateColumnIndex = 4;
     private const double NarrowColumnFontSize = 11;
 
@@ -437,7 +451,7 @@ public partial class SalesOrderPrintWindow : Window
         for (var i = 0; i < values.Length; i++)
         {
             var alignment = i == ProductNameColumnIndex ? TextAlignment.Left : TextAlignment.Center;
-            var isNarrowColumn = i == DiscountRateColumnIndex || i == TaxRateColumnIndex;
+            var isNarrowColumn = i == DiscountRateColumnIndex;
             var para = new Paragraph(new Run(values[i])) { TextAlignment = alignment };
             if (isNarrowColumn) para.FontSize = NarrowColumnFontSize;
             var cell = new TableCell(para)
@@ -446,20 +460,20 @@ public partial class SalesOrderPrintWindow : Window
                 BorderBrush     = Brushes.Black,
                 BorderThickness = new Thickness(0.5),
             };
-            if (i == TaxRateColumnIndex) cell.ColumnSpan = 2;
+            if (i == ProductNameColumnIndex) cell.ColumnSpan = ProductNameColumnSpan;
             row.Cells.Add(cell);
         }
         return row;
     }
 
-    private static TableRow DepositDeductionRow(int stt, string productName, decimal amount)
+    private static TableRow DepositDeductionRow(string stt, string productName, decimal amount)
     {
         var negativeText = $"({Math.Abs(amount).ToString("N0", CultureInfo.GetCultureInfo("vi-VN"))})";
         var row = new TableRow();
-        var values = new[] { stt.ToString(), productName, "", "", "", negativeText, "", negativeText };
+        var values = new[] { stt, productName, "", "", "", negativeText };
         for (var i = 0; i < values.Length; i++)
         {
-            var isMoneyColumn = i == 5 || i == 7; // Thành tiền / Tổng cộng
+            var isMoneyColumn = i == AmountColumnIndex; // Thành tiền / Tổng cộng
             var alignment = i == ProductNameColumnIndex ? TextAlignment.Left : TextAlignment.Center;
             var run = new Run(values[i]) { Foreground = isMoneyColumn ? Brushes.Red : Brushes.Black };
             var cell = new TableCell(new Paragraph(run) { TextAlignment = alignment })
@@ -468,7 +482,7 @@ public partial class SalesOrderPrintWindow : Window
                 BorderBrush     = Brushes.Black,
                 BorderThickness = new Thickness(0.5),
             };
-            if (i == TaxRateColumnIndex) cell.ColumnSpan = 2;
+            if (i == ProductNameColumnIndex) cell.ColumnSpan = ProductNameColumnSpan;
             row.Cells.Add(cell);
         }
         return row;
@@ -485,10 +499,10 @@ public partial class SalesOrderPrintWindow : Window
         // còn 4 dòng thông tin công ty thay vì 5 (xem HeaderTextLineCount).
         const double header          = 97; // logo + 4 dòng thông tin công ty
         const double title           = 42;  // "HÓA ĐƠN BÁN HÀNG" + Số HĐ
-        const double customerInfo    = 98;  // Tên KH/Điện thoại/Địa chỉ + PT giao hàng-thanh toán
+        const double customerInfo    = 128; // Tên KH/Điện thoại/Địa chỉ + PT giao hàng-thanh toán (font 15-16, cách dòng 8)
         const double tableHeaderRow  = 36;
         const double perProductRow   = 40;  // xấp xỉ, dài hơn nếu tên sản phẩm wrap 2 dòng
-        const double totalsRow       = 38;
+        const double totalsRow       = 96;  // 3 dòng tổng
         const double notesRow        = 38;
         const double dateAndSignature = 114; // dòng Ngày... + khoảng trống chữ ký có chủ đích
         const double framePadding    = 28;  // Padding(14) x2 của outer frame

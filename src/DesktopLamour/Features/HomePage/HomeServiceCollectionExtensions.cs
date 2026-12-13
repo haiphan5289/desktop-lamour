@@ -469,6 +469,9 @@ public static class HomeServiceCollectionExtensions
         services.AddTransient<TongHopTonKhoView>();
         services.AddTransient<TongHopTonKhoViewModel>();
         services.AddTransient<TongHopTonKhoParamsWindow>();
+        services.AddTransient<ImportOpeningStockViewModel>();
+        services.AddTransient<ImportOpeningStockWindow>();
+        services.AddTransient<Func<ImportOpeningStockWindow>>(sp => () => sp.GetRequiredService<ImportOpeningStockWindow>());
         services.AddTransient<Func<TongHopTonKhoParamsWindow>>(sp => () => sp.GetRequiredService<TongHopTonKhoParamsWindow>());
         services.AddTransient<InventoryDetailView>();
         services.AddTransient<InventoryDetailViewModel>();

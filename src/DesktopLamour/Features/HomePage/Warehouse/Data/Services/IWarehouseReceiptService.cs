@@ -1,4 +1,5 @@
 // Copyright © 2026 DesktopLamour. All rights reserved.
+using System.IO;
 using DesktopLamour.Features.HomePage.Warehouse.Data.Services.Dtos;
 
 namespace DesktopLamour.Features.HomePage.Warehouse.Data.Services;
@@ -13,4 +14,6 @@ public interface IWarehouseReceiptService
     Task<WarehouseReceiptResponseDto> UnconfirmAsync(int id, CancellationToken ct = default);
     Task DeleteAsync(int id, CancellationToken ct = default);
     Task<string?> GetNextNumberAsync(CancellationToken ct = default);
+    Task<OpeningStockImportResultDto> ImportOpeningStockAsync(
+        Stream fileStream, string fileName, DateTime cutoffDate, bool apply, CancellationToken ct = default);
 }

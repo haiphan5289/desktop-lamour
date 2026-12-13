@@ -52,9 +52,11 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
     partial void OnFilterSummaryChanged(string value) => OnPropertyChanged(nameof(Subtitle));
 
     [ObservableProperty] private int     _totalQuantity;
-    [ObservableProperty] private decimal _totalAmount;
-    [ObservableProperty] private decimal _totalTaxAmount;
-    [ObservableProperty] private decimal _totalGrandTotal;
+    [ObservableProperty] private decimal _totalSalesAmount;
+    [ObservableProperty] private decimal _totalDiscountAmount;
+    [ObservableProperty] private int     _totalReturnQuantity;
+    [ObservableProperty] private decimal _totalReturnValue;
+    [ObservableProperty] private decimal _totalPriceReduction;
 
     // ── Per-column filter row, embedded directly in each header (no popup) ─────
     // Text columns: plain textbox, case-insensitive Contains against the cell's displayed text.
@@ -67,7 +69,9 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
     [ObservableProperty] private string _filterCustomerName   = string.Empty;
     [ObservableProperty] private string _filterProductCode    = string.Empty;
     [ObservableProperty] private string _filterProductName    = string.Empty;
+    [ObservableProperty] private string _filterLineDescription = string.Empty;
     [ObservableProperty] private string _filterUnit           = string.Empty;
+    [ObservableProperty] private string _filterEmployeeName   = string.Empty;
 
     partial void OnFilterDocumentNumberChanged(string value) => ApplyFilters();
     partial void OnFilterDescriptionChanged(string value)    => ApplyFilters();
@@ -76,17 +80,19 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
     partial void OnFilterProductCodeChanged(string value)    => ApplyFilters();
     partial void OnFilterProductNameChanged(string value)    => ApplyFilters();
     partial void OnFilterUnitChanged(string value)           => ApplyFilters();
+    partial void OnFilterLineDescriptionChanged(string value) => ApplyFilters();
+    partial void OnFilterEmployeeNameChanged(string value)   => ApplyFilters();
 
     public DateColumnFilter AccountingDateFilter { get; } = new();
     public DateColumnFilter DocumentDateFilter   { get; } = new();
 
-    public NumericColumnFilter QuantityFilter     { get; } = new();
-    public NumericColumnFilter UnitPriceFilter    { get; } = new();
-    public NumericColumnFilter DiscountRateFilter { get; } = new();
-    public NumericColumnFilter AmountFilter       { get; } = new();
-    public NumericColumnFilter TaxRateFilter      { get; } = new();
-    public NumericColumnFilter TaxAmountFilter    { get; } = new();
-    public NumericColumnFilter GrandTotalFilter   { get; } = new();
+    public NumericColumnFilter QuantityFilter       { get; } = new();
+    public NumericColumnFilter UnitPriceFilter      { get; } = new();
+    public NumericColumnFilter SalesAmountFilter    { get; } = new();
+    public NumericColumnFilter DiscountAmountFilter { get; } = new();
+    public NumericColumnFilter ReturnQuantityFilter { get; } = new();
+    public NumericColumnFilter ReturnValueFilter    { get; } = new();
+    public NumericColumnFilter PriceReductionFilter { get; } = new();
 
     private void WireColumnFilters()
     {
@@ -94,25 +100,26 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
         DocumentDateFilter.Changed   = ApplyFilters;
         QuantityFilter.Changed       = ApplyFilters;
         UnitPriceFilter.Changed      = ApplyFilters;
-        DiscountRateFilter.Changed   = ApplyFilters;
-        AmountFilter.Changed         = ApplyFilters;
-        TaxRateFilter.Changed        = ApplyFilters;
-        TaxAmountFilter.Changed      = ApplyFilters;
-        GrandTotalFilter.Changed     = ApplyFilters;
+        SalesAmountFilter.Changed    = ApplyFilters;
+        DiscountAmountFilter.Changed = ApplyFilters;
+        ReturnQuantityFilter.Changed = ApplyFilters;
+        ReturnValueFilter.Changed    = ApplyFilters;
+        PriceReductionFilter.Changed = ApplyFilters;
     }
 
     [RelayCommand]
     private void ClearFilters()
     {
         FilterDocumentNumber = FilterDescription = FilterCustomerCode = FilterCustomerName =
-            FilterProductCode = FilterProductName = FilterUnit = string.Empty;
+            FilterProductCode = FilterProductName = FilterUnit = FilterEmployeeName =
+            FilterLineDescription = string.Empty;
 
         AccountingDateFilter.Operator = FilterOperator.Equal;
         AccountingDateFilter.Value    = null;
         DocumentDateFilter.Operator   = FilterOperator.Equal;
         DocumentDateFilter.Value      = null;
 
-        foreach (var f in new[] { QuantityFilter, UnitPriceFilter, DiscountRateFilter, AmountFilter, TaxRateFilter, TaxAmountFilter, GrandTotalFilter })
+        foreach (var f in new[] { QuantityFilter, UnitPriceFilter, SalesAmountFilter, DiscountAmountFilter, ReturnQuantityFilter, ReturnValueFilter, PriceReductionFilter })
         {
             f.Operator  = FilterOperator.LessOrEqual;
             f.ValueText = string.Empty;
@@ -148,6 +155,17 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
     private async Task OpenOrderAsync(SalesOrderReportLineItem? row, CancellationToken ct = default)
     {
         if (row is null) return;
+
+        // 2026-12-02: dòng hàng bán bị trả lại có OrderId là Id chứng từ TRẢ LẠI (BTL...), không phải
+        // SalesOrder — gọi GetOrderById với Id đó sẽ mở nhầm/ không tìm thấy chứng từ bán hàng.
+        if (row.IsReturn)
+        {
+            MessageBox.Show(
+                $"'{row.DocumentNumber}' là chứng từ hàng bán bị trả lại — chưa mở được từ Sổ chi tiết bán hàng.\n" +
+                "Vui lòng mở trong mục Hàng bán bị trả lại.",
+                "Chứng từ hàng bán bị trả lại", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
 
         // 2026-11-15: người dùng báo nhấp đúp → hộp "Đang tải..." xoay 10–30 giây rồi popup mới mở, trông
         // như app đơ. Trước đây (1) chờ BE tối đa 30 giây của HttpClient mới báo lỗi, (2) overlay còn bật
@@ -265,10 +283,12 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
 
         HasLines        = Items.Count > 0;
         RowCount        = Items.Count;
-        TotalQuantity   = Items.Sum(i => i.Quantity);
-        TotalAmount     = Items.Sum(i => i.Amount);
-        TotalTaxAmount  = Items.Sum(i => i.TaxAmount);
-        TotalGrandTotal = Items.Sum(i => i.GrandTotal);
+        TotalQuantity       = Items.Sum(i => i.Quantity);
+        TotalSalesAmount    = Items.Sum(i => i.SalesAmount);
+        TotalDiscountAmount = Items.Sum(i => i.DiscountAmount);
+        TotalReturnQuantity = Items.Sum(i => i.ReturnQuantity);
+        TotalReturnValue    = Items.Sum(i => i.ReturnValue);
+        TotalPriceReduction = Items.Sum(i => i.PriceReductionValue);
     }
 
     private bool MatchesAllFilters(SalesOrderReportLineItem item)
@@ -280,14 +300,16 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
         && Matches(FilterCustomerName, item.CustomerName)
         && Matches(FilterProductCode, item.ProductCode)
         && Matches(FilterProductName, item.ProductName)
+        && Matches(FilterLineDescription, item.ProductName)   // cột "Diễn giải" hiển thị Tên hàng
         && Matches(FilterUnit, item.Unit)
+        && Matches(FilterEmployeeName, item.EmployeeName ?? "")
         && QuantityFilter.Matches(item.Quantity)
         && UnitPriceFilter.Matches(item.UnitPrice)
-        && DiscountRateFilter.Matches(item.DiscountRate)
-        && AmountFilter.Matches(item.Amount)
-        && TaxRateFilter.Matches(item.TaxRate)
-        && TaxAmountFilter.Matches(item.TaxAmount)
-        && GrandTotalFilter.Matches(item.GrandTotal);
+        && SalesAmountFilter.Matches(item.SalesAmount)
+        && DiscountAmountFilter.Matches(item.DiscountAmount)
+        && ReturnQuantityFilter.Matches(item.ReturnQuantity)
+        && ReturnValueFilter.Matches(item.ReturnValue)
+        && PriceReductionFilter.Matches(item.PriceReductionValue);
 
     private static bool Matches(string filter, string cellText)
         => string.IsNullOrWhiteSpace(filter)
@@ -389,7 +411,8 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
         {
             "Ngày hạch toán", "Ngày chứng từ", "Số chứng từ", "Diễn giải chung", "Diễn giải",
             "Mã khách hàng", "Tên khách hàng", "Mã hàng", "Tên hàng", "ĐVT",
-            "Tổng số lượng bán", "Đơn giá", "Tỷ lệ CK(%)", "Thành tiền", "Thuế suất", "Tiền thuế", "Tổng cộng",
+            "Tổng số lượng bán", "Đơn giá", "Doanh số bán", "Chiết khấu", "Tổng số lượng trả lại",
+            "Giá trị trả lại", "Giá trị giảm giá", "Tên nhân viên bán hàng",
         };
         for (var i = 0; i < headers.Length; i++)
         {
@@ -413,11 +436,12 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
             worksheet.Cell(row, 10).Value = line.Unit;
             worksheet.Cell(row, 11).Value = line.Quantity;
             worksheet.Cell(row, 12).Value = line.UnitPrice;
-            worksheet.Cell(row, 13).Value = line.DiscountRate;
-            worksheet.Cell(row, 14).Value = line.Amount;
-            worksheet.Cell(row, 15).Value = line.TaxRate;
-            worksheet.Cell(row, 16).Value = line.TaxAmount;
-            worksheet.Cell(row, 17).Value = line.GrandTotal;
+            worksheet.Cell(row, 13).Value = line.SalesAmount;
+            worksheet.Cell(row, 14).Value = line.DiscountAmount;
+            worksheet.Cell(row, 15).Value = line.ReturnQuantity;
+            worksheet.Cell(row, 16).Value = line.ReturnValue;
+            worksheet.Cell(row, 17).Value = line.PriceReductionValue;
+            worksheet.Cell(row, 18).Value = line.EmployeeName ?? "";
             row++;
         }
 
@@ -425,11 +449,15 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
         worksheet.Cell(row, 9).Style.Font.Bold   = true;
         worksheet.Cell(row, 11).Value             = TotalQuantity;
         worksheet.Cell(row, 11).Style.Font.Bold   = true;
-        worksheet.Cell(row, 14).Value             = TotalAmount;
+        worksheet.Cell(row, 13).Value             = TotalSalesAmount;
+        worksheet.Cell(row, 13).Style.Font.Bold   = true;
+        worksheet.Cell(row, 14).Value             = TotalDiscountAmount;
         worksheet.Cell(row, 14).Style.Font.Bold   = true;
-        worksheet.Cell(row, 16).Value             = TotalTaxAmount;
+        worksheet.Cell(row, 15).Value             = TotalReturnQuantity;
+        worksheet.Cell(row, 15).Style.Font.Bold   = true;
+        worksheet.Cell(row, 16).Value             = TotalReturnValue;
         worksheet.Cell(row, 16).Style.Font.Bold   = true;
-        worksheet.Cell(row, 17).Value             = TotalGrandTotal;
+        worksheet.Cell(row, 17).Value             = TotalPriceReduction;
         worksheet.Cell(row, 17).Style.Font.Bold   = true;
 
         worksheet.Columns().AdjustToContents();
@@ -461,14 +489,14 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
         // bỏ Nhân viên. "Mã hàng" vẫn không có trong bản in (giữ nguyên như trước, chỉ Excel export
         // mới liệt kê đủ cả mã lẫn tên hàng) để bảng in không quá chật.
         var table = new Table { CellSpacing = 0, Margin = new Thickness(0, 4, 0, 4) };
-        foreach (var width in new[] { 50, 50, 60, 70, 70, 45, 75, 75, 35, 35, 55, 40, 55, 45, 50, 55 })
+        foreach (var width in new[] { 50, 50, 60, 70, 70, 45, 75, 75, 35, 35, 55, 60, 55, 40, 55, 50, 70 })
             table.Columns.Add(new TableColumn { Width = new GridLength(width) });
 
         var rowGroup = new TableRowGroup();
         rowGroup.Rows.Add(HeaderRow(
             "Ngày HT", "Ngày CT", "Số chứng từ", "Diễn giải chung", "Diễn giải",
-            "Mã KH", "Khách hàng", "Tên hàng", "ĐVT", "SL", "Đơn giá", "CK(%)",
-            "Thành tiền", "Thuế suất", "Tiền thuế", "Tổng cộng"));
+            "Mã KH", "Khách hàng", "Tên hàng", "ĐVT", "SL", "Đơn giá",
+            "Doanh số bán", "Chiết khấu", "SL trả lại", "Giá trị trả lại", "Giảm giá", "Nhân viên"));
 
         foreach (var line in Items)
         {
@@ -484,11 +512,12 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
                 line.Unit,
                 line.Quantity.ToString(),
                 FormatMoney(line.UnitPrice),
-                line.DiscountRate.ToString("0.##"),
-                FormatMoney(line.Amount),
-                $"{line.TaxRate:0}%",
-                FormatMoney(line.TaxAmount),
-                FormatMoney(line.GrandTotal)));
+                FormatMoney(line.SalesAmount),
+                FormatMoney(line.DiscountAmount),
+                line.ReturnQuantity.ToString(),
+                FormatMoney(line.ReturnValue),
+                FormatMoney(line.PriceReductionValue),
+                line.EmployeeName ?? ""));
         }
 
         rowGroup.Rows.Add(TotalsRow());
@@ -504,11 +533,12 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
         row.Cells.Add(BoldCell("Tổng cộng", 9));
         row.Cells.Add(BoldCell(TotalQuantity.ToString()));
         row.Cells.Add(BoldCell(""));
+        row.Cells.Add(BoldCell(FormatMoney(TotalSalesAmount)));
+        row.Cells.Add(BoldCell(FormatMoney(TotalDiscountAmount)));
+        row.Cells.Add(BoldCell(TotalReturnQuantity.ToString()));
+        row.Cells.Add(BoldCell(FormatMoney(TotalReturnValue)));
+        row.Cells.Add(BoldCell(FormatMoney(TotalPriceReduction)));
         row.Cells.Add(BoldCell(""));
-        row.Cells.Add(BoldCell(FormatMoney(TotalAmount)));
-        row.Cells.Add(BoldCell(""));
-        row.Cells.Add(BoldCell(FormatMoney(TotalTaxAmount)));
-        row.Cells.Add(BoldCell(FormatMoney(TotalGrandTotal)));
         return row;
     }
 

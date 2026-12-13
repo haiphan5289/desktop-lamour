@@ -56,8 +56,7 @@
                                        Style="{StaticResource AppTypography.LabelSection}"
                                        Foreground="{StaticResource AppColor.TextBrand}"/>
                 </StackPanel>
-                <controls:AppTextField Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                       Placeholder="VD: Son môi"/>
+                <controls:AppTextField Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
             </StackPanel>
 
             <!-- Error message -->

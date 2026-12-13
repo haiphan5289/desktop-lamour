@@ -134,8 +134,7 @@
                                            Style="{StaticResource AppTypography.LabelSection}"
                                            VerticalAlignment="Center"/>
                         <controls:AppTextField Grid.Column="1"
-                            Text="{Binding PayerName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            Placeholder="Tên người nộp"/>
+                            Text="{Binding PayerName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                     </Grid>
 
                     <!-- Địa chỉ -->
@@ -148,8 +147,7 @@
                                            Style="{StaticResource AppTypography.LabelSection}"
                                            VerticalAlignment="Center"/>
                         <controls:AppTextField Grid.Column="1"
-                            Text="{Binding Address, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            Placeholder="Địa chỉ"/>
+                            Text="{Binding Address, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                     </Grid>
 
                     <!-- Lý do nộp + nội dung chi tiết (tự điền theo lý do, sửa tay được) -->
@@ -174,8 +172,7 @@
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                         <controls:AppTextField Grid.Column="3"
-                            Text="{Binding ReasonDetail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            Placeholder="Nội dung nộp (VD: nhập quỹ)"/>
+                            Text="{Binding ReasonDetail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                     </Grid>
 
                     <!-- Nhân viên thu | Kèm theo | Tham chiếu -->
@@ -204,8 +201,7 @@
                                                Style="{StaticResource AppTypography.LabelSection}"
                                                Margin="0,0,0,4"/>
                             <controls:AppTextField
-                                Text="{Binding Attachment, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                Placeholder="chứng từ gốc"/>
+                                Text="{Binding Attachment, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                         </StackPanel>
 
                         <StackPanel Grid.Column="5">
@@ -213,8 +209,7 @@
                                                Style="{StaticResource AppTypography.LabelSection}"
                                                Margin="0,0,0,4"/>
                             <controls:AppTextField
-                                Text="{Binding Reference, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                Placeholder="Số tham chiếu"/>
+                                Text="{Binding Reference, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                         </StackPanel>
                     </Grid>
 
@@ -245,8 +240,7 @@
                                        Style="{StaticResource AppTypography.LabelSection}"
                                        Margin="0,0,0,4"/>
                     <controls:AppTextField
-                        Text="{Binding DocumentNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        Placeholder="Số chứng từ"/>
+                        Text="{Binding DocumentNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                 </StackPanel>
             </Border>
         </Grid>

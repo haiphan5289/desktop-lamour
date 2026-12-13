@@ -68,8 +68,7 @@
                                            Style="{StaticResource AppTypography.LabelSection}"
                                            Foreground="{StaticResource AppColor.TextBrand}"/>
                     </StackPanel>
-                    <controls:AppTextField Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                           Placeholder="VD: Nguyễn Văn A"/>
+                    <controls:AppTextField Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                 </StackPanel>
                 <StackPanel Grid.Column="2">
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
@@ -99,8 +98,7 @@
                     <controls:AppLabel Text="Số điện thoại"
                                        Style="{StaticResource AppTypography.LabelSection}"
                                        Margin="0,0,0,6"/>
-                    <controls:AppTextField Text="{Binding Phone, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                           Placeholder="VD: 0912345678"/>
+                    <controls:AppTextField Text="{Binding Phone, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                 </StackPanel>
             </Grid>
 
@@ -132,8 +130,7 @@
                                            Style="{StaticResource AppTypography.LabelSection}"
                                            Foreground="{StaticResource AppColor.TextBrand}"/>
                     </StackPanel>
-                    <controls:AppTextField Text="{Binding JobTitle, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                           Placeholder="VD: Trưởng phòng kinh doanh"/>
+                    <controls:AppTextField Text="{Binding JobTitle, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                 </StackPanel>
             </Grid>
 
@@ -148,15 +145,13 @@
                     <controls:AppLabel Text="Số tài khoản"
                                        Style="{StaticResource AppTypography.LabelSection}"
                                        Margin="0,0,0,6"/>
-                    <controls:AppTextField Text="{Binding BankAccountNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                           Placeholder="VD: 0123456789"/>
+                    <controls:AppTextField Text="{Binding BankAccountNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                 </StackPanel>
                 <StackPanel Grid.Column="2">
                     <controls:AppLabel Text="Tên ngân hàng"
                                        Style="{StaticResource AppTypography.LabelSection}"
                                        Margin="0,0,0,6"/>
-                    <controls:AppTextField Text="{Binding BankName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                           Placeholder="VD: Vietcombank"/>
+                    <controls:AppTextField Text="{Binding BankName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                 </StackPanel>
             </Grid>
 
@@ -172,8 +167,7 @@
                         <controls:AppLabel Text="Mật khẩu"
                                            Style="{StaticResource AppTypography.LabelSection}"/>
                     </StackPanel>
-                    <controls:AppTextField Text="{Binding Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                           Placeholder="••••••••"/>
+                    <controls:AppTextField Text="{Binding Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                     <controls:AppLabel Text="Để trống = dùng SĐT, hoặc mã NV nếu không có SĐT"
                                        Style="{StaticResource AppTypography.BodyCaption}"
                                        Foreground="{StaticResource AppColor.TextSecondary}"

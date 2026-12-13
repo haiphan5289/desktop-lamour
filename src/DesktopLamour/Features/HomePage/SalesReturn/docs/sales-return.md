@@ -509,3 +509,11 @@ Sửa chứng từ trả hàng (thêm/đổi dòng) SAU khi đã bấm "In" (t�
 
 *Created 2026-08-28: doc đầu tiên cho module SalesReturn phía WPF, tổng hợp lại toàn bộ layout redesign + 2 workflow in (Ghi sổ→In Hoá Đơn, Lập PN→In Phiếu Nhập Kho) + fix bug dòng trống/NV bán hàng thực hiện trong phiên 2026-08-22.*
 *Updated 2026-08-31: Vietkey fix, gộp thật "Ghi sổ"→"Lập PN"/in Phiếu Nhập Kho, bỏ auto-fill Diễn giải, thêm workflow Ghi sổ/Bỏ ghi thật (BE Draft/Confirmed), redesign màn danh sách theo MISA, đổi mặc định bộ lọc ngày sang "Đầu tháng đến hiện tại".*
+
+## Update — 2026-12-13: in "Phiếu nhập kho" hàng trả lại để trống Đơn giá / Thành tiền
+
+`WarehouseReceiptPrintWindow`: phiếu có `ReceiptType == 2` (hàng bán bị trả lại) in trống Đơn giá, Thành tiền, ô tổng dòng "Cộng" và "Tổng số tiền (Viết bằng chữ)" (khớp mẫu MISA). Áp dụng cho mọi nơi in phiếu loại này (chứng từ trả lại, danh sách kho, form phiếu nhập). Chỉ đổi bản in; dữ liệu giá vốn không đổi. Phiếu nhập loại khác in giá như cũ.
+
+## Update — 2026-12-13: dòng tổng màn danh sách chứng từ cuộn theo cột
+
+"Chứng từ bán hàng" và "Chứng từ hàng bán bị trả lại" dùng chung `Shared/Helpers/DataGridFooterSync` như 2 báo cáo bán hàng: footer bọc trong `ScrollViewer` (`FooterScroll`), đi theo cuộn ngang và độ rộng cột của DataGrid. Thứ tự ColumnDefinitions của footer phải khớp `DataGrid.Columns`.

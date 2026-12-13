@@ -241,14 +241,19 @@
 
                     <!-- Diễn giải (2026-09-18, mới) — cấp dòng hàng: hệ thống chưa có field diễn giải
                          riêng cho từng dòng, dùng lại Tên hàng (khớp đúng hành vi quan sát được ở ảnh
-                         mẫu MISA). Không có ô lọc riêng — lọc trùng với "Tên hàng" phía sau. -->
+                         mẫu MISA). 2026-12-13: có ô lọc riêng (FilterLineDescription). -->
                     <DataGridTextColumn Header="Diễn giải"
                                         Binding="{Binding ProductName}"
                                         Width="180"
                                         IsReadOnly="True">
                         <DataGridTextColumn.HeaderTemplate>
                             <DataTemplate>
-                                <TextBlock Text="Diễn giải" FontWeight="SemiBold" Margin="0,0,0,26"/>
+                                <StackPanel>
+                                    <TextBlock Text="Diễn giải" FontWeight="SemiBold"/>
+                                    <controls:AppTextField Placeholder="Lọc..." HorizontalAlignment="Stretch"
+                                                            Text="{Binding DataContext.FilterLineDescription, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
+                                                            FontWeight="SemiBold" FontSize="12" Height="22" Margin="0,4,4,2"/>
+                                </StackPanel>
                             </DataTemplate>
                         </DataGridTextColumn.HeaderTemplate>
                     </DataGridTextColumn>
@@ -416,49 +421,9 @@
                         </DataGridTextColumn.HeaderTemplate>
                     </DataGridTextColumn>
 
-                    <!-- Tỷ lệ CK(%) — numeric column: operator combo (=, ≤, ≥...) + value box, inline -->
-                    <DataGridTextColumn Header="Tỷ lệ CK(%)"
-                                        Binding="{Binding DiscountRate, Converter={StaticResource MoneyConverter}, ConverterParameter=N2}"
-                                        Width="110">
-                        <DataGridTextColumn.ElementStyle>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource AppNumberCell}">
-                                <Setter Property="HorizontalAlignment" Value="Right"/>
-                                <Setter Property="Padding" Value="0,0,6,0"/>
-                            </Style>
-                        </DataGridTextColumn.ElementStyle>
-                        <DataGridTextColumn.HeaderTemplate>
-                            <DataTemplate>
-                                <StackPanel>
-                                    <TextBlock Text="Tỷ lệ CK(%)" FontWeight="SemiBold" TextAlignment="Right"/>
-                                    <Grid Margin="0,4,4,2">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <ComboBox Grid.Column="0"
-                                                  ItemsSource="{x:Static models:FilterOperatorSymbols.All}"
-                                                  SelectedItem="{Binding DataContext.DiscountRateFilter.Operator, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                  Width="34" FontSize="12" Padding="2,0" Margin="0,0,3,0">
-                                            <ComboBox.ItemTemplate>
-                                                <DataTemplate>
-                                                    <TextBlock Text="{Binding Converter={StaticResource FilterOperatorSymbolConverter}}"
-                                                               ToolTip="{Binding Converter={StaticResource FilterOperatorLabelConverter}}"
-                                                               HorizontalAlignment="Center"/>
-                                                </DataTemplate>
-                                            </ComboBox.ItemTemplate>
-                                        </ComboBox>
-                                        <controls:AppTextField Grid.Column="1" Placeholder="Giá trị" TextAlignment="Right" HorizontalAlignment="Stretch"
-                                                                Text="{Binding DataContext.DiscountRateFilter.ValueText, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
-                                                                FontWeight="SemiBold" FontSize="12" Height="22"/>
-                                    </Grid>
-                                </StackPanel>
-                            </DataTemplate>
-                        </DataGridTextColumn.HeaderTemplate>
-                    </DataGridTextColumn>
-
-                    <!-- Thành tiền — numeric column: operator combo (=, ≤, ≥...) + value box, inline -->
-                    <DataGridTextColumn Header="Thành tiền"
-                                        Binding="{Binding Amount, Converter={StaticResource MoneyConverter}}"
+                    <!-- Doanh số bán — numeric column: operator combo (=, ≤, ≥...) + value box, inline -->
+                    <DataGridTextColumn Header="Doanh số bán"
+                                        Binding="{Binding SalesAmount, Converter={StaticResource MoneyConverter}}"
                                         Width="130">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource AppNumberCell}">
@@ -469,7 +434,7 @@
                         <DataGridTextColumn.HeaderTemplate>
                             <DataTemplate>
                                 <StackPanel>
-                                    <TextBlock Text="Thành tiền" FontWeight="SemiBold" TextAlignment="Right"/>
+                                    <TextBlock Text="Doanh số bán" FontWeight="SemiBold" TextAlignment="Right"/>
                                     <Grid Margin="0,4,4,2">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
@@ -477,7 +442,7 @@
                                         </Grid.ColumnDefinitions>
                                         <ComboBox Grid.Column="0"
                                                   ItemsSource="{x:Static models:FilterOperatorSymbols.All}"
-                                                  SelectedItem="{Binding DataContext.AmountFilter.Operator, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                  SelectedItem="{Binding DataContext.SalesAmountFilter.Operator, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                   Width="34" FontSize="12" Padding="2,0" Margin="0,0,3,0">
                                             <ComboBox.ItemTemplate>
                                                 <DataTemplate>
@@ -488,7 +453,7 @@
                                             </ComboBox.ItemTemplate>
                                         </ComboBox>
                                         <controls:AppTextField Grid.Column="1" Placeholder="Giá trị" TextAlignment="Right" HorizontalAlignment="Stretch"
-                                                                Text="{Binding DataContext.AmountFilter.ValueText, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
+                                                                Text="{Binding DataContext.SalesAmountFilter.ValueText, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
                                                                 FontWeight="SemiBold" FontSize="12" Height="22"/>
                                     </Grid>
                                 </StackPanel>
@@ -496,10 +461,50 @@
                         </DataGridTextColumn.HeaderTemplate>
                     </DataGridTextColumn>
 
-                    <!-- Thuế suất — numeric column: operator combo (=, ≤, ≥...) + value box, inline -->
-                    <DataGridTextColumn Header="Thuế suất"
-                                        Binding="{Binding TaxRate, StringFormat={}{0:0}%}"
-                                        Width="100">
+                    <!-- Chiết khấu — numeric column: operator combo (=, ≤, ≥...) + value box, inline -->
+                    <DataGridTextColumn Header="Chiết khấu"
+                                        Binding="{Binding DiscountAmount, Converter={StaticResource MoneyConverter}}"
+                                        Width="130">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource AppNumberCell}">
+                                <Setter Property="HorizontalAlignment" Value="Right"/>
+                                <Setter Property="Padding" Value="0,0,6,0"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                        <DataGridTextColumn.HeaderTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="Chiết khấu" FontWeight="SemiBold" TextAlignment="Right"/>
+                                    <Grid Margin="0,4,4,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox Grid.Column="0"
+                                                  ItemsSource="{x:Static models:FilterOperatorSymbols.All}"
+                                                  SelectedItem="{Binding DataContext.DiscountAmountFilter.Operator, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                  Width="34" FontSize="12" Padding="2,0" Margin="0,0,3,0">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Converter={StaticResource FilterOperatorSymbolConverter}}"
+                                                               ToolTip="{Binding Converter={StaticResource FilterOperatorLabelConverter}}"
+                                                               HorizontalAlignment="Center"/>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <controls:AppTextField Grid.Column="1" Placeholder="Giá trị" TextAlignment="Right" HorizontalAlignment="Stretch"
+                                                                Text="{Binding DataContext.DiscountAmountFilter.ValueText, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
+                                                                FontWeight="SemiBold" FontSize="12" Height="22"/>
+                                    </Grid>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTextColumn.HeaderTemplate>
+                    </DataGridTextColumn>
+
+                    <!-- Tổng số lượng trả lại — numeric column: operator combo (=, ≤, ≥...) + value box, inline -->
+                    <DataGridTextColumn Header="Tổng số lượng trả lại"
+                                        Binding="{Binding ReturnQuantity}"
+                                        Width="160">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
                                 <Setter Property="HorizontalAlignment" Value="Right"/>
@@ -509,7 +514,7 @@
                         <DataGridTextColumn.HeaderTemplate>
                             <DataTemplate>
                                 <StackPanel>
-                                    <TextBlock Text="Thuế suất" FontWeight="SemiBold" TextAlignment="Right"/>
+                                    <TextBlock Text="Tổng số lượng trả lại" FontWeight="SemiBold" TextAlignment="Right"/>
                                     <Grid Margin="0,4,4,2">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
@@ -517,7 +522,7 @@
                                         </Grid.ColumnDefinitions>
                                         <ComboBox Grid.Column="0"
                                                   ItemsSource="{x:Static models:FilterOperatorSymbols.All}"
-                                                  SelectedItem="{Binding DataContext.TaxRateFilter.Operator, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                  SelectedItem="{Binding DataContext.ReturnQuantityFilter.Operator, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                   Width="34" FontSize="12" Padding="2,0" Margin="0,0,3,0">
                                             <ComboBox.ItemTemplate>
                                                 <DataTemplate>
@@ -528,7 +533,7 @@
                                             </ComboBox.ItemTemplate>
                                         </ComboBox>
                                         <controls:AppTextField Grid.Column="1" Placeholder="Giá trị" TextAlignment="Right" HorizontalAlignment="Stretch"
-                                                                Text="{Binding DataContext.TaxRateFilter.ValueText, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
+                                                                Text="{Binding DataContext.ReturnQuantityFilter.ValueText, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
                                                                 FontWeight="SemiBold" FontSize="12" Height="22"/>
                                     </Grid>
                                 </StackPanel>
@@ -536,10 +541,10 @@
                         </DataGridTextColumn.HeaderTemplate>
                     </DataGridTextColumn>
 
-                    <!-- Tiền thuế — numeric column: operator combo (=, ≤, ≥...) + value box, inline -->
-                    <DataGridTextColumn Header="Tiền thuế"
-                                        Binding="{Binding TaxAmount, Converter={StaticResource MoneyConverter}}"
-                                        Width="120">
+                    <!-- Giá trị trả lại — numeric column: operator combo (=, ≤, ≥...) + value box, inline -->
+                    <DataGridTextColumn Header="Giá trị trả lại"
+                                        Binding="{Binding ReturnValue, Converter={StaticResource MoneyConverter}}"
+                                        Width="130">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource AppNumberCell}">
                                 <Setter Property="HorizontalAlignment" Value="Right"/>
@@ -549,7 +554,7 @@
                         <DataGridTextColumn.HeaderTemplate>
                             <DataTemplate>
                                 <StackPanel>
-                                    <TextBlock Text="Tiền thuế" FontWeight="SemiBold" TextAlignment="Right"/>
+                                    <TextBlock Text="Giá trị trả lại" FontWeight="SemiBold" TextAlignment="Right"/>
                                     <Grid Margin="0,4,4,2">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
@@ -557,7 +562,7 @@
                                         </Grid.ColumnDefinitions>
                                         <ComboBox Grid.Column="0"
                                                   ItemsSource="{x:Static models:FilterOperatorSymbols.All}"
-                                                  SelectedItem="{Binding DataContext.TaxAmountFilter.Operator, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                  SelectedItem="{Binding DataContext.ReturnValueFilter.Operator, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                   Width="34" FontSize="12" Padding="2,0" Margin="0,0,3,0">
                                             <ComboBox.ItemTemplate>
                                                 <DataTemplate>
@@ -568,7 +573,7 @@
                                             </ComboBox.ItemTemplate>
                                         </ComboBox>
                                         <controls:AppTextField Grid.Column="1" Placeholder="Giá trị" TextAlignment="Right" HorizontalAlignment="Stretch"
-                                                                Text="{Binding DataContext.TaxAmountFilter.ValueText, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
+                                                                Text="{Binding DataContext.ReturnValueFilter.ValueText, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
                                                                 FontWeight="SemiBold" FontSize="12" Height="22"/>
                                     </Grid>
                                 </StackPanel>
@@ -576,22 +581,20 @@
                         </DataGridTextColumn.HeaderTemplate>
                     </DataGridTextColumn>
 
-                    <!-- Tổng cộng — numeric column: operator combo (=, ≤, ≥...) + value box, inline -->
-                    <DataGridTextColumn Header="Tổng cộng"
-                                        Binding="{Binding GrandTotal, Converter={StaticResource MoneyConverter}}"
+                    <!-- Giá trị giảm giá — numeric column: operator combo (=, ≤, ≥...) + value box, inline -->
+                    <DataGridTextColumn Header="Giá trị giảm giá"
+                                        Binding="{Binding PriceReductionValue, Converter={StaticResource MoneyConverter}}"
                                         Width="140">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource AppNumberCell}">
                                 <Setter Property="HorizontalAlignment" Value="Right"/>
-                                <Setter Property="Padding"             Value="0,0,6,0"/>
-                                <Setter Property="Foreground"          Value="{StaticResource AppColor.TextBrand}"/>
-                                <Setter Property="FontWeight"          Value="SemiBold"/>
+                                <Setter Property="Padding" Value="0,0,6,0"/>
                             </Style>
                         </DataGridTextColumn.ElementStyle>
                         <DataGridTextColumn.HeaderTemplate>
                             <DataTemplate>
                                 <StackPanel>
-                                    <TextBlock Text="Tổng cộng" FontWeight="SemiBold" TextAlignment="Right"/>
+                                    <TextBlock Text="Giá trị giảm giá" FontWeight="SemiBold" TextAlignment="Right"/>
                                     <Grid Margin="0,4,4,2">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
@@ -599,7 +602,7 @@
                                         </Grid.ColumnDefinitions>
                                         <ComboBox Grid.Column="0"
                                                   ItemsSource="{x:Static models:FilterOperatorSymbols.All}"
-                                                  SelectedItem="{Binding DataContext.GrandTotalFilter.Operator, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                  SelectedItem="{Binding DataContext.PriceReductionFilter.Operator, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                   Width="34" FontSize="12" Padding="2,0" Margin="0,0,3,0">
                                             <ComboBox.ItemTemplate>
                                                 <DataTemplate>
@@ -610,9 +613,25 @@
                                             </ComboBox.ItemTemplate>
                                         </ComboBox>
                                         <controls:AppTextField Grid.Column="1" Placeholder="Giá trị" TextAlignment="Right" HorizontalAlignment="Stretch"
-                                                                Text="{Binding DataContext.GrandTotalFilter.ValueText, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
+                                                                Text="{Binding DataContext.PriceReductionFilter.ValueText, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
                                                                 FontWeight="SemiBold" FontSize="12" Height="22"/>
                                     </Grid>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTextColumn.HeaderTemplate>
+                    </DataGridTextColumn>
+
+                    <!-- Tên nhân viên bán hàng (2026-12-02, mới theo MISA) — nhân viên của chứng từ bán/trả lại. -->
+                    <DataGridTextColumn Header="Tên nhân viên bán hàng"
+                                        Binding="{Binding EmployeeName}"
+                                        Width="200">
+                        <DataGridTextColumn.HeaderTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="Tên nhân viên bán hàng" FontWeight="SemiBold"/>
+                                    <controls:AppTextField Placeholder="Lọc..." HorizontalAlignment="Stretch"
+                                                            Text="{Binding DataContext.FilterEmployeeName, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
+                                                            FontWeight="SemiBold" FontSize="12" Height="22" Margin="0,4,4,2"/>
                                 </StackPanel>
                             </DataTemplate>
                         </DataGridTextColumn.HeaderTemplate>
@@ -637,72 +656,95 @@
 
         <!-- ══════════════════════════════════════════════ -->
         <!--  Footer — tổng từng cột canh THẲNG dưới đúng cột số tương ứng ở DataGrid phía trên       -->
-        <!--  (khớp mẫu MISA). ColumnDefinitions ở đây PHẢI khớp thứ tự/độ rộng 17 cột thật của       -->
+        <!--  (khớp mẫu MISA). ColumnDefinitions ở đây PHẢI khớp thứ tự/độ rộng 18 cột thật của       -->
         <!--  DataGrid — sửa 1 bên thì phải sửa bên kia.                                              -->
         <!-- ══════════════════════════════════════════════ -->
+        <!-- Footer cuộn ngang + đổi độ rộng theo cột DataGrid (Shared/Helpers/DataGridFooterSync). -->
+        <!-- Độ rộng khai ở đây chỉ là giá trị ban đầu; thứ tự cột phải khớp DataGrid.          -->
         <Border Grid.Row="3"
                 Margin="24,12,24,24"
                 Background="{StaticResource AppColor.BackgroundPrimary}"
                 BorderBrush="{StaticResource AppColor.BorderThin}"
                 BorderThickness="1"
                 CornerRadius="8">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="135"/>  <!-- Ngày hạch toán -->
-                    <ColumnDefinition Width="135"/>  <!-- Ngày chứng từ -->
-                    <ColumnDefinition Width="100"/>  <!-- Số chứng từ -->
-                    <ColumnDefinition Width="180"/>  <!-- Diễn giải chung -->
-                    <ColumnDefinition Width="180"/>  <!-- Diễn giải -->
-                    <ColumnDefinition Width="110"/>  <!-- Mã khách hàng -->
-                    <ColumnDefinition Width="150"/>  <!-- Tên khách hàng -->
-                    <ColumnDefinition Width="90"/>   <!-- Mã hàng -->
-                    <ColumnDefinition Width="220"/>  <!-- Tên hàng -->
-                    <ColumnDefinition Width="70"/>   <!-- ĐVT -->
-                    <ColumnDefinition Width="120"/>  <!-- Tổng số lượng bán -->
-                    <ColumnDefinition Width="120"/>  <!-- Đơn giá -->
-                    <ColumnDefinition Width="110"/>  <!-- Tỷ lệ CK(%) -->
-                    <ColumnDefinition Width="130"/>  <!-- Thành tiền -->
-                    <ColumnDefinition Width="100"/>  <!-- Thuế suất -->
-                    <ColumnDefinition Width="120"/>  <!-- Tiền thuế -->
-                    <ColumnDefinition Width="140"/>  <!-- Tổng cộng -->
-                </Grid.ColumnDefinitions>
+            <ScrollViewer x:Name="FooterScroll"
+                          HorizontalScrollBarVisibility="Hidden"
+                          VerticalScrollBarVisibility="Disabled"
+                          Focusable="False">
+                <!-- Lề phải 40 > thanh cuộn dọc của lưới, để footer cuộn được tới cuối như lưới. -->
+                <Grid Margin="0,0,40,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="135"/>  <!-- Ngày hạch toán -->
+                        <ColumnDefinition Width="135"/>  <!-- Ngày chứng từ -->
+                        <ColumnDefinition Width="100"/>  <!-- Số chứng từ -->
+                        <ColumnDefinition Width="180"/>  <!-- Diễn giải chung -->
+                        <ColumnDefinition Width="180"/>  <!-- Diễn giải -->
+                        <ColumnDefinition Width="110"/>  <!-- Mã khách hàng -->
+                        <ColumnDefinition Width="150"/>  <!-- Tên khách hàng -->
+                        <ColumnDefinition Width="90"/>  <!-- Mã hàng -->
+                        <ColumnDefinition Width="220"/>  <!-- Tên hàng -->
+                        <ColumnDefinition Width="70"/>  <!-- ĐVT -->
+                        <ColumnDefinition Width="120"/>  <!-- Tổng số lượng bán -->
+                        <ColumnDefinition Width="120"/>  <!-- Đơn giá -->
+                        <ColumnDefinition Width="130"/>  <!-- Doanh số bán -->
+                        <ColumnDefinition Width="130"/>  <!-- Chiết khấu -->
+                        <ColumnDefinition Width="160"/>  <!-- Tổng số lượng trả lại -->
+                        <ColumnDefinition Width="130"/>  <!-- Giá trị trả lại -->
+                        <ColumnDefinition Width="140"/>  <!-- Giá trị giảm giá -->
+                        <ColumnDefinition Width="200"/>  <!-- Tên nhân viên bán hàng -->
+                    </Grid.ColumnDefinitions>
 
-                <controls:AppLabel Grid.Column="0" Grid.ColumnSpan="10"
-                                   Text="{Binding RowCount, StringFormat='Số dòng = {0}'}"
-                                   Style="{StaticResource AppTypography.BodyCaption}"
-                                   Foreground="{StaticResource AppColor.TextSecondary}"
-                                   VerticalAlignment="Center"
-                                   Padding="6,10"/>
+                    <controls:AppLabel Grid.Column="0" Grid.ColumnSpan="10"
+                                       Text="{Binding RowCount, StringFormat='Số dòng = {0}'}"
+                                       Style="{StaticResource AppTypography.BodyCaption}"
+                                       Foreground="{StaticResource AppColor.TextSecondary}"
+                                       VerticalAlignment="Center"
+                                       Padding="6,10"/>
 
-                <TextBlock Grid.Column="10"
-                           Text="{Binding TotalQuantity}"
-                           FontWeight="Bold"
-                           TextAlignment="Right"
-                           VerticalAlignment="Center"
-                           Padding="6,10"/>
+                    <TextBlock Grid.Column="10"
+                               Text="{Binding TotalQuantity}"
+                               FontWeight="Bold"
+                               TextAlignment="Right"
+                               VerticalAlignment="Center"
+                               Padding="6,10"/>
 
-                <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="13"
-                           Text="{Binding TotalAmount, Converter={StaticResource MoneyConverter}}"
-                           FontWeight="Bold"
-                           TextAlignment="Right"
-                           VerticalAlignment="Center"
-                           Padding="6,10"/>
+                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="12"
+                               Text="{Binding TotalSalesAmount, Converter={StaticResource MoneyConverter}}"
+                               FontWeight="Bold"
+                               TextAlignment="Right"
+                               VerticalAlignment="Center"
+                               Padding="6,10"/>
 
-                <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="15"
-                           Text="{Binding TotalTaxAmount, Converter={StaticResource MoneyConverter}}"
-                           FontWeight="Bold"
-                           TextAlignment="Right"
-                           VerticalAlignment="Center"
-                           Padding="6,10"/>
+                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="13"
+                               Text="{Binding TotalDiscountAmount, Converter={StaticResource MoneyConverter}}"
+                               FontWeight="Bold"
+                               TextAlignment="Right"
+                               VerticalAlignment="Center"
+                               Padding="6,10"/>
 
-                <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="16"
-                           Text="{Binding TotalGrandTotal, Converter={StaticResource MoneyConverter}}"
-                           FontWeight="Bold"
-                           TextAlignment="Right"
-                           VerticalAlignment="Center"
-                           Padding="6,10"
-                           Foreground="{StaticResource AppColor.TextBrand}"/>
-            </Grid>
+                    <TextBlock Grid.Column="14"
+                               Text="{Binding TotalReturnQuantity}"
+                               FontWeight="Bold"
+                               TextAlignment="Right"
+                               VerticalAlignment="Center"
+                               Padding="6,10"/>
+
+                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="15"
+                               Text="{Binding TotalReturnValue, Converter={StaticResource MoneyConverter}}"
+                               FontWeight="Bold"
+                               TextAlignment="Right"
+                               VerticalAlignment="Center"
+                               Padding="6,10"/>
+
+                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="16"
+                               Text="{Binding TotalPriceReduction, Converter={StaticResource MoneyConverter}}"
+                               FontWeight="Bold"
+                               TextAlignment="Right"
+                               VerticalAlignment="Center"
+                               Padding="6,10"/>
+
+                </Grid>
+            </ScrollViewer>
         </Border>
 
     </Grid>

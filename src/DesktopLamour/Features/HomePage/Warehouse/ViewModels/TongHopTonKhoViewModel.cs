@@ -31,6 +31,7 @@ public partial class TongHopTonKhoViewModel : ViewModelBase
     private readonly INavigationService          _navigationService;
     private readonly IGetInventorySummaryByWarehouseUseCase _getSummary;
     private readonly Func<TongHopTonKhoParamsWindow> _paramsWindowFactory;
+    private readonly Func<ImportOpeningStockWindow> _importWindowFactory;
     private readonly IGetWarehouseSettingsUseCase _getWarehouses;
     private readonly IGetCategoriesUseCase        _getCategories;
     private readonly IGetProductUnitsUseCase      _getProductUnits;
@@ -113,6 +114,7 @@ public partial class TongHopTonKhoViewModel : ViewModelBase
         INavigationService              navigationService,
         IGetInventorySummaryByWarehouseUseCase getSummary,
         Func<TongHopTonKhoParamsWindow> paramsWindowFactory,
+        Func<ImportOpeningStockWindow>  importWindowFactory,
         IGetWarehouseSettingsUseCase    getWarehouses,
         IGetCategoriesUseCase           getCategories,
         IGetProductUnitsUseCase         getProductUnits,
@@ -122,6 +124,7 @@ public partial class TongHopTonKhoViewModel : ViewModelBase
         _navigationService = navigationService;
         _getSummary        = getSummary;
         _paramsWindowFactory = paramsWindowFactory;
+        _importWindowFactory = importWindowFactory;
         _getWarehouses     = getWarehouses;
         _getCategories     = getCategories;
         _getProductUnits   = getProductUnits;
@@ -150,6 +153,15 @@ public partial class TongHopTonKhoViewModel : ViewModelBase
     private void DismissError() => HasError = false;
 
     [RelayCommand]
+    private async Task ImportOpeningStockAsync(CancellationToken ct = default)
+    {
+        var window = _importWindowFactory();
+        window.Owner = System.Windows.Application.Current.MainWindow;
+        window.ShowDialog();
+        if (window.ViewModel.HasImported) await LoadAsync(ct);
+    }
+
+    [RelayCommand]
     private void NavigateToHome() => _navigationService.NavigateToHome();
 
     // Double-click 1 dòng sản phẩm → "Sổ chi tiết vật tư hàng hóa" cho riêng sản phẩm đó, kế thừa
@@ -176,35 +188,70 @@ public partial class TongHopTonKhoViewModel : ViewModelBase
         _navigationService.NavigateTo(NavigationRoutes.Warehouse.InventoryDetail, filter);
     }
 
+    // true khi chính code đang gán Kỳ/Từ/Đến — để việc điền ngày theo kỳ không bị coi là người dùng sửa tay.
+    private bool _applyingPeriod;
+
+    // Khoảng ngày của 1 kỳ; null = "Tùy chọn" (giữ nguyên Từ/Đến đang nhập).
+    private static (DateTime From, DateTime To)? PresetRange(string preset, DateTime today) => preset switch
+    {
+        "Tháng này" => (new DateTime(today.Year, today.Month, 1), today),
+        "Quý này"   => (new DateTime(today.Year, ((today.Month - 1) / 3) * 3 + 1, 1), today),
+        "Năm này"   => (new DateTime(today.Year, 1, 1), today),
+        _           => null,
+    };
+
     // Preset chỉ tính lại From/To client-side — không tự gọi BE, người dùng vẫn bấm "Lọc".
     partial void OnPeriodPresetChanged(string value)
     {
-        var today = DateTime.Today;
-        switch (value)
-        {
-            case "Tháng này":
-                FromDate = new DateTime(today.Year, today.Month, 1);
-                ToDate   = today;
-                break;
-            case "Quý này":
-                var quarterStartMonth = ((today.Month - 1) / 3) * 3 + 1;
-                FromDate = new DateTime(today.Year, quarterStartMonth, 1);
-                ToDate   = today;
-                break;
-            case "Năm này":
-                FromDate = new DateTime(today.Year, 1, 1);
-                ToDate   = today;
-                break;
-            case "Tùy chọn":
-            default:
-                break;
-        }
+        if (PresetRange(value, DateTime.Today) is not { } range) return;
+
+        var wasApplying = _applyingPeriod;
+        _applyingPeriod = true;
+        FromDate = range.From;
+        ToDate   = range.To;
+        _applyingPeriod = wasApplying;
+    }
+
+    // 2026-12-02: tự sửa Từ/Đến thì ô "Kỳ báo cáo" phải đổi theo (trước đây vẫn hiện "Tháng này" dù đã
+    // chọn khoảng ngày khác) — khớp kỳ có sẵn nếu trùng khoảng, không thì "Tùy chọn".
+    partial void OnFromDateChanged(DateTime value) => SyncPresetWithDates();
+    partial void OnToDateChanged(DateTime value)   => SyncPresetWithDates();
+
+    private void SyncPresetWithDates()
+    {
+        if (_applyingPeriod) return;
+
+        string target = "Tùy chọn";
+        if (PresetRange(PeriodPreset, DateTime.Today) is { } current && current.From == FromDate.Date && current.To == ToDate.Date)
+            target = PeriodPreset;
+        else
+            foreach (var preset in PeriodPresetOptions)
+                if (PresetRange(preset, DateTime.Today) is { } r && r.From == FromDate.Date && r.To == ToDate.Date)
+                { target = preset; break; }
+        if (target == PeriodPreset) return;
+
+        var wasApplying = _applyingPeriod;
+        _applyingPeriod = true;
+        PeriodPreset    = target;
+        _applyingPeriod = wasApplying;
+    }
+
+    private void ApplyPeriodPresetDates() => OnPeriodPresetChanged(PeriodPreset);
+
+    // 2026-12-02: "Đồng ý" ở hộp tham số chỉ cho qua khi đã chọn đủ — trả thông báo lỗi, null nếu hợp lệ.
+    // Trước đây bỏ tick hết kho (hoặc để Từ > Đến) vẫn bấm Đồng ý xem báo cáo được.
+    public string? ValidateParams()
+    {
+        if (FromDate.Date > ToDate.Date) return "Từ ngày phải trước hoặc bằng Đến ngày.";
+        if (WarehouseItems.Count > 0 && !WarehouseItems.Any(w => w.IsSelected)) return "Vui lòng chọn ít nhất một kho.";
+        return null;
     }
 
     [RelayCommand]
     private void ClearConditions()
     {
         PeriodPreset         = "Tháng này";
+        ApplyPeriodPresetDates();   // đã ở "Tháng này" thì PeriodPreset không đổi → vẫn phải đặt lại ngày
         SelectedCategory     = null;
         SelectedProductUnit  = null;
         foreach (var w in WarehouseItems) w.IsSelected = false;
@@ -240,9 +287,12 @@ public partial class TongHopTonKhoViewModel : ViewModelBase
     // Hủy bỏ: trả mọi tham số về đúng lúc mở hộp (đặt Preset trước vì đổi Preset tự tính lại Từ/Đến).
     private void RestoreParams(ParamsSnapshot snap)
     {
+        // Gán cả 3 dưới cờ _applyingPeriod: không để việc khôi phục từng ngày tự đổi lại kỳ giữa chừng.
+        _applyingPeriod     = true;
         PeriodPreset        = snap.Preset;
         FromDate            = snap.From;
         ToDate              = snap.To;
+        _applyingPeriod     = false;
         SelectedCategory    = snap.Category;
         SelectedProductUnit = snap.Unit;
         foreach (var w in WarehouseItems) w.IsSelected = snap.WarehouseIds.Contains(w.Id);

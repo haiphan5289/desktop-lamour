@@ -17,10 +17,11 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- Loading overlay -->
-        <controls:AppLoadingOverlay Grid.RowSpan="4" IsLoading="{Binding IsLoading}"/>
+        <controls:AppLoadingOverlay Grid.RowSpan="5" IsLoading="{Binding IsLoading}"/>
 
         <!-- ══════════════════════════════════════════════════════════ -->
         <!-- Header                                                     -->
@@ -176,9 +177,22 @@
         <!-- ══════════════════════════════════════════════════════════ -->
         <!-- Buttons                                                    -->
         <!-- ══════════════════════════════════════════════════════════ -->
+        <!-- Lỗi chưa chọn đủ (kỳ/ngày/mặt hàng) -->
         <Border Grid.Row="3"
+                Margin="20,10,20,0"
+                Padding="12,8"
+                Background="{StaticResource AppColor.BackgroundErrorLight}"
+                CornerRadius="6"
+                Visibility="{Binding HasError, Converter={StaticResource BoolToVisibilityConverter}}">
+            <controls:AppLabel Text="{Binding ErrorMessage}"
+                               Style="{StaticResource AppTypography.BodyCaption}"
+                               Foreground="{StaticResource AppColor.TextError}"/>
+        </Border>
+
+        <Border Grid.Row="4"
                 BorderBrush="{StaticResource AppColor.BorderThin}"
                 BorderThickness="0,1,0,0"
+                Margin="0,12,0,0"
                 Padding="20,12">
             <Grid>
                 <Grid.ColumnDefinitions>

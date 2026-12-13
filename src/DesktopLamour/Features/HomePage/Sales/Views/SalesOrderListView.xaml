@@ -208,6 +208,13 @@
                       PreviewMouseRightButtonDown="OrdersGrid_PreviewMouseRightButtonDown"
                       Visibility="{Binding HasSalesOrders, Converter={StaticResource BoolToVisibilityConverter}}">
 
+                <!-- Header giãn hết bề rộng cột để ô lọc không co giữa cột (khớp 3 màn lưới còn lại). -->
+                <DataGrid.ColumnHeaderStyle>
+                    <Style TargetType="DataGridColumnHeader">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                    </Style>
+                </DataGrid.ColumnHeaderStyle>
+
                 <!-- Chuột phải trên lưới — chỉ mục thao tác thật có nghiệp vụ tương ứng (Thêm/
                      Nhân bản/Xem/Xóa/Ghi sổ/Bỏ ghi/Gửi email,Zalo), không rập khuôn toàn bộ menu
                      tham chiếu (các mục như "Lập phiếu xuất..."/"Sửa mẫu..." thuộc phần mềm khác,
@@ -593,57 +600,64 @@
                      "Tổng CK"→"Tiền chiết khấu"/"Tổng thanh toán"→"Tổng tiền thanh toán", chuyển
                      "Nhân viên" ra sau "Loại chứng từ") — nếu không sửa, 4 số tổng cộng bên dưới sẽ
                      lệch cột so với header thật. -->
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="100"/>  <!-- Ngày hạch toán -->
-                        <ColumnDefinition Width="100"/>  <!-- Ngày chứng từ -->
-                        <ColumnDefinition Width="120"/>  <!-- Số chứng từ -->
-                        <ColumnDefinition Width="180"/>  <!-- Khách hàng -->
-                        <ColumnDefinition Width="*"/>    <!-- Diễn giải -->
-                        <ColumnDefinition Width="130"/>  <!-- Tổng tiền hàng -->
-                        <ColumnDefinition Width="120"/>  <!-- Tiền chiết khấu -->
-                        <ColumnDefinition Width="120"/>  <!-- Tiền thuế GTGT -->
-                        <ColumnDefinition Width="150"/>  <!-- Tổng tiền thanh toán -->
-                        <ColumnDefinition Width="100"/>  <!-- Đã xuất hàng -->
-                        <ColumnDefinition Width="260"/>  <!-- Loại chứng từ -->
-                        <ColumnDefinition Width="140"/>  <!-- Nhân viên -->
-                        <ColumnDefinition Width="*"/>    <!-- Ghi chú -->
-                    </Grid.ColumnDefinitions>
+                <!-- Footer cuộn ngang + đổi độ rộng theo cột DataGrid (Shared/Helpers/DataGridFooterSync). -->
+                <ScrollViewer x:Name="FooterScroll"
+                              HorizontalScrollBarVisibility="Hidden"
+                              VerticalScrollBarVisibility="Disabled"
+                              Focusable="False">
+                    <!-- Lề phải 40 > thanh cuộn dọc của lưới, để footer cuộn được tới cuối như lưới. -->
+                    <Grid Margin="0,0,40,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="100"/>  <!-- Ngày hạch toán -->
+                            <ColumnDefinition Width="100"/>  <!-- Ngày chứng từ -->
+                            <ColumnDefinition Width="120"/>  <!-- Số chứng từ -->
+                            <ColumnDefinition Width="180"/>  <!-- Khách hàng -->
+                            <ColumnDefinition Width="*"/>    <!-- Diễn giải -->
+                            <ColumnDefinition Width="130"/>  <!-- Tổng tiền hàng -->
+                            <ColumnDefinition Width="120"/>  <!-- Tiền chiết khấu -->
+                            <ColumnDefinition Width="120"/>  <!-- Tiền thuế GTGT -->
+                            <ColumnDefinition Width="150"/>  <!-- Tổng tiền thanh toán -->
+                            <ColumnDefinition Width="100"/>  <!-- Đã xuất hàng -->
+                            <ColumnDefinition Width="260"/>  <!-- Loại chứng từ -->
+                            <ColumnDefinition Width="140"/>  <!-- Nhân viên -->
+                            <ColumnDefinition Width="*"/>    <!-- Ghi chú -->
+                        </Grid.ColumnDefinitions>
 
-                    <controls:AppLabel Grid.Column="0" Grid.ColumnSpan="5"
-                                       Text="{Binding TotalCount, StringFormat='Tổng cộng: {0} chứng từ'}"
-                                       Style="{StaticResource AppTypography.LabelSection}"
-                                       VerticalAlignment="Center"
-                                       Padding="6,10"/>
+                        <controls:AppLabel Grid.Column="0" Grid.ColumnSpan="5"
+                                           Text="{Binding TotalCount, StringFormat='Tổng cộng: {0} chứng từ'}"
+                                           Style="{StaticResource AppTypography.LabelSection}"
+                                           VerticalAlignment="Center"
+                                           Padding="6,10"/>
 
-                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="5"
-                               Text="{Binding TotalGrossSum, Converter={StaticResource MoneyConverter}}"
-                               FontWeight="Bold"
-                               TextAlignment="Right"
-                               VerticalAlignment="Center"
-                               Padding="6,10"/>
+                        <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="5"
+                                   Text="{Binding TotalGrossSum, Converter={StaticResource MoneyConverter}}"
+                                   FontWeight="Bold"
+                                   TextAlignment="Right"
+                                   VerticalAlignment="Center"
+                                   Padding="6,10"/>
 
-                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="6"
-                               Text="{Binding TotalDiscountSum, Converter={StaticResource MoneyConverter}}"
-                               FontWeight="Bold"
-                               TextAlignment="Right"
-                               VerticalAlignment="Center"
-                               Padding="6,10"/>
+                        <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="6"
+                                   Text="{Binding TotalDiscountSum, Converter={StaticResource MoneyConverter}}"
+                                   FontWeight="Bold"
+                                   TextAlignment="Right"
+                                   VerticalAlignment="Center"
+                                   Padding="6,10"/>
 
-                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="7"
-                               Text="{Binding TotalTaxSum, Converter={StaticResource MoneyConverter}}"
-                               FontWeight="Bold"
-                               TextAlignment="Right"
-                               VerticalAlignment="Center"
-                               Padding="6,10"/>
+                        <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="7"
+                                   Text="{Binding TotalTaxSum, Converter={StaticResource MoneyConverter}}"
+                                   FontWeight="Bold"
+                                   TextAlignment="Right"
+                                   VerticalAlignment="Center"
+                                   Padding="6,10"/>
 
-                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="8"
-                               Text="{Binding TotalPaymentSum, Converter={StaticResource MoneyConverter}}"
-                               FontWeight="Bold"
-                               TextAlignment="Right"
-                               VerticalAlignment="Center"
-                               Padding="6,10"/>
-                </Grid>
+                        <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="8"
+                                   Text="{Binding TotalPaymentSum, Converter={StaticResource MoneyConverter}}"
+                                   FontWeight="Bold"
+                                   TextAlignment="Right"
+                                   VerticalAlignment="Center"
+                                   Padding="6,10"/>
+                    </Grid>
+                </ScrollViewer>
             </Border>
 
             <!-- Empty state -->

@@ -226,10 +226,6 @@ public partial class SalesOrderViewModel : ViewModelBase
     [ObservableProperty] private DateTime _accountingDate = DateTime.Today;
     [ObservableProperty] private DateTime _documentDate   = DateTime.Today;
     [ObservableProperty] private string   _documentNumber = "XK00001";
-    // Placeholder ô "Số chứng từ" — mặc định "BH" (mở từ module Bán hàng), đổi thành "XK" khi
-    // popup được mở từ luồng Kho → Xuất Kho (xem SalesOrderWindow.Initialize). Chỉ là gợi ý hiển
-    // thị lúc ô còn trống — không ảnh hưởng số chứng từ thật (luôn sinh dạng "XK{5 digits}").
-    [ObservableProperty] private string   _documentNumberPlaceholder = "BH00001";
 
     // ── Thông tin bổ sung (Tab 6) ─────────────────────────────────────────
     [ObservableProperty] private string? _notes;

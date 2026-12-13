@@ -114,6 +114,10 @@
                                     Style="{StaticResource AppButton.Secondary.Medium}"
                                     Command="{Binding LoadCommand}"
                                     Margin="0,0,16,0"/>
+                <controls:AppButton Content="📥 Nhập tồn kho..."
+                                    Style="{StaticResource AppButton.Secondary.Medium}"
+                                    Command="{Binding ImportOpeningStockCommand}"
+                                    Margin="0,0,16,0"/>
                 <controls:AppButton Content="🖨️ In"
                                     Style="{StaticResource AppButton.Secondary.Medium}"
                                     Command="{Binding PrintCommand}"

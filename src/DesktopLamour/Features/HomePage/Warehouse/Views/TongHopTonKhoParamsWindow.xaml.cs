@@ -8,6 +8,16 @@ public partial class TongHopTonKhoParamsWindow : Window
 {
     public TongHopTonKhoParamsWindow() => InitializeComponent();
 
-    private void OkButton_Click(object sender, RoutedEventArgs e)     => DialogResult = true;
+    // Chỉ đóng hộp (Đồng ý) khi đã chọn đủ — thiếu thì báo lỗi và giữ hộp mở để chọn tiếp.
+    private void OkButton_Click(object sender, RoutedEventArgs e)
+    {
+        var error = (DataContext as ViewModels.TongHopTonKhoViewModel)?.ValidateParams();
+        if (error is not null)
+        {
+            MessageBox.Show(error, "Chưa chọn đủ tham số", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        DialogResult = true;
+    }
     private void CancelButton_Click(object sender, RoutedEventArgs e) => DialogResult = false;
 }

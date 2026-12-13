@@ -151,7 +151,6 @@
                             </StackPanel>
                             <!-- IsReadOnly thay cho IsEnabled="False" — theme làm mờ cả chữ khi disable. -->
                             <controls:AppTextField Text="{Binding Code, Mode=OneWay}"
-                                                   Placeholder="Tự động tăng"
                                                    IsReadOnly="True"
                                                    IsTabStop="False"/>
                         </StackPanel>
@@ -160,8 +159,7 @@
                                 <controls:AppLabel Text="Tên" Style="{StaticResource AppTypography.LabelSection}"/>
                                 <controls:AppLabel Text=" *" Style="{StaticResource AppTypography.LabelSection}" Foreground="{StaticResource AppColor.TextBrand}"/>
                             </StackPanel>
-                            <controls:AppTextField Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                   Placeholder="VD: Son môi đỏ Ruby"/>
+                            <controls:AppTextField Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                         </StackPanel>
                     </Grid>
 
@@ -244,13 +242,11 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
                             <controls:AppLabel Text="SL tồn tối thiểu" Style="{StaticResource AppTypography.LabelSection}" Margin="0,0,0,6"/>
-                            <controls:AppTextField Text="{Binding MinStockQuantity, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                   Placeholder="0"/>
+                            <controls:AppTextField Text="{Binding MinStockQuantity, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="2">
                             <controls:AppLabel Text="Nguồn gốc" Style="{StaticResource AppTypography.LabelSection}" Margin="0,0,0,6"/>
-                            <controls:AppTextField Text="{Binding Origin, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                   Placeholder="VD: Hàn Quốc"/>
+                            <controls:AppTextField Text="{Binding Origin, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                         </StackPanel>
                     </Grid>
 
@@ -351,21 +347,18 @@
                             </StackPanel>
                             <StackPanel Margin="0,0,0,12">
                                 <controls:AppLabel Text="Đơn giá mua cố định" Style="{StaticResource AppTypography.LabelSection}" Margin="0,0,0,6"/>
-                                <controls:AppTextField Text="{Binding CostPrice, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                       Placeholder="VD: 50000"/>
+                                <controls:AppTextField Text="{Binding CostPrice, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
                             <StackPanel Margin="0,0,0,12">
                                 <controls:AppLabel Text="Đơn giá mua gần nhất" Style="{StaticResource AppTypography.LabelSection}" Margin="0,0,0,6"/>
-                                <controls:AppTextField Text="{Binding LatestPurchasePrice, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                       Placeholder="0"/>
+                                <controls:AppTextField Text="{Binding LatestPurchasePrice, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                     <controls:AppLabel Text="Đơn giá bán" Style="{StaticResource AppTypography.LabelSection}"/>
                                     <controls:AppLabel Text=" *" Style="{StaticResource AppTypography.LabelSection}" Foreground="{StaticResource AppColor.TextBrand}"/>
                                 </StackPanel>
-                                <controls:AppTextField Text="{Binding SellingPrice, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                       Placeholder="VD: 80000"/>
+                                <controls:AppTextField Text="{Binding SellingPrice, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
                         </StackPanel>
                     </Grid>
@@ -384,8 +377,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
                             <controls:AppLabel Text="Tỷ lệ CKMH (%)" Style="{StaticResource AppTypography.LabelCaption}" Margin="0,0,0,6"/>
-                            <controls:AppTextField Text="{Binding TradeDiscountRate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                   Placeholder="0,00"/>
+                            <controls:AppTextField Text="{Binding TradeDiscountRate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="2">
                             <controls:AppLabel Text="Loại HH đặc trưng" Style="{StaticResource AppTypography.LabelCaption}" Margin="0,0,0,6"/>
@@ -473,16 +465,14 @@
                             <controls:AppLabel Text="Thuế suất NK (%)"
                                                Style="{StaticResource AppTypography.LabelSection}"
                                                Margin="0,0,0,6"/>
-                            <controls:AppTextField Text="{Binding ImportTaxRate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                   Placeholder="VD: 5"/>
+                            <controls:AppTextField Text="{Binding ImportTaxRate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                         </StackPanel>
 
                         <StackPanel Grid.Column="2">
                             <controls:AppLabel Text="Thuế suất XK (%)"
                                                Style="{StaticResource AppTypography.LabelSection}"
                                                Margin="0,0,0,6"/>
-                            <controls:AppTextField Text="{Binding ExportTaxRate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                   Placeholder="VD: 0"/>
+                            <controls:AppTextField Text="{Binding ExportTaxRate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                         </StackPanel>
                     </Grid>
 

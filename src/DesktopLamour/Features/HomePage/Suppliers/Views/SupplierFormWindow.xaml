@@ -57,7 +57,6 @@
                                        Foreground="{StaticResource AppColor.TextBrand}"/>
                 </StackPanel>
                 <controls:AppTextField Text="{Binding Code, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                       Placeholder="VD: COSMO"
                                        IsEnabled="{Binding IsAddMode}"/>
             </StackPanel>
 
@@ -70,8 +69,7 @@
                                        Style="{StaticResource AppTypography.LabelSection}"
                                        Foreground="{StaticResource AppColor.TextBrand}"/>
                 </StackPanel>
-                <controls:AppTextField Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                       Placeholder="VD: COSMO C&amp;T CO.LTD"/>
+                <controls:AppTextField Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
             </StackPanel>
 
             <!-- Điện thoại (optional) -->
@@ -80,8 +78,7 @@
                     <controls:AppLabel Text="Điện thoại"
                                        Style="{StaticResource AppTypography.LabelSection}"/>
                 </StackPanel>
-                <controls:AppTextField Text="{Binding Phone, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                       Placeholder="VD: 0912345678"/>
+                <controls:AppTextField Text="{Binding Phone, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
             </StackPanel>
 
             <!-- Địa chỉ (optional) -->
@@ -90,8 +87,7 @@
                     <controls:AppLabel Text="Địa chỉ"
                                        Style="{StaticResource AppTypography.LabelSection}"/>
                 </StackPanel>
-                <controls:AppTextField Text="{Binding Address, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                       Placeholder="VD: 103 Đường ABC, Quận 1, TP.HCM"/>
+                <controls:AppTextField Text="{Binding Address, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
             </StackPanel>
 
             <!-- Two-column row: Nhóm KH, NCC + Mã số thuế -->
@@ -108,8 +104,7 @@
                         <controls:AppLabel Text="Nhóm KH, NCC"
                                            Style="{StaticResource AppTypography.LabelSection}"/>
                     </StackPanel>
-                    <controls:AppTextField Text="{Binding Group, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                           Placeholder="VD: Mỹ phẩm"/>
+                    <controls:AppTextField Text="{Binding Group, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                 </StackPanel>
 
                 <!-- Mã số thuế -->
@@ -118,8 +113,7 @@
                         <controls:AppLabel Text="Mã số thuế"
                                            Style="{StaticResource AppTypography.LabelSection}"/>
                     </StackPanel>
-                    <controls:AppTextField Text="{Binding TaxCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                           Placeholder="VD: 0123456789"/>
+                    <controls:AppTextField Text="{Binding TaxCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                 </StackPanel>
             </Grid>
 

@@ -16,14 +16,20 @@ public class SalesOrderReportLineItem
     public string   ProductName    { get; init; } = "";
     public string   Unit           { get; init; } = "";
     public string?  Category       { get; init; }
+    public string?  EmployeeName   { get; init; }
     public int      Quantity       { get; init; }
     public decimal  UnitPrice      { get; init; }
-    public decimal  DiscountRate   { get; init; }
-    public decimal  Amount         { get; init; }
-    public decimal  TaxRate        { get; init; }
-    public decimal  TaxAmount      { get; init; }
 
-    public decimal GrandTotal => Amount + TaxAmount;
+    // 2026-12-02: bộ cột khớp MISA (thay Tỷ lệ CK/Thành tiền/Thuế suất/Tiền thuế/Tổng cộng).
+    public bool     IsReturn       { get; init; }
+    public decimal  SalesAmount    { get; init; }   // Doanh số bán
+    public decimal  DiscountAmount { get; init; }   // Chiết khấu (dòng trả lại: âm)
+    public int      ReturnQuantity { get; init; }   // Tổng số lượng trả lại
+    public decimal  ReturnValue    { get; init; }   // Giá trị trả lại
+
+    // "Giá trị giảm giá" (giảm giá riêng, khác chiết khấu) chưa được model trong domain — luôn 0,
+    // giống báo cáo tổng hợp (xem Sales/docs/sales.md BE).
+    public decimal  PriceReductionValue => 0m;
 
     public static SalesOrderReportLineItem FromDto(SalesOrderReportLineDto dto) => new()
     {
@@ -38,11 +44,13 @@ public class SalesOrderReportLineItem
         ProductName    = dto.ProductName,
         Unit           = dto.Unit,
         Category       = dto.Category,
+        EmployeeName   = dto.EmployeeName,
         Quantity       = dto.Quantity,
         UnitPrice      = dto.UnitPrice,
-        DiscountRate   = dto.DiscountRate,
-        Amount         = dto.Amount,
-        TaxRate        = dto.TaxRate,
-        TaxAmount      = dto.TaxAmount,
+        IsReturn       = dto.IsReturn,
+        SalesAmount    = dto.SalesAmount,
+        DiscountAmount = dto.DiscountAmount,
+        ReturnQuantity = dto.ReturnQuantity,
+        ReturnValue    = dto.ReturnValue,
     };
 }

@@ -1,4 +1,5 @@
 // Copyright © 2026 DesktopLamour. All rights reserved.
+using System.IO;
 using DesktopLamour.Core.Storage;
 using DesktopLamour.Features.HomePage.Warehouse.Data.Services.Dtos;
 using Microsoft.Extensions.Logging;
@@ -87,6 +88,34 @@ public sealed class WarehouseReceiptService : IWarehouseReceiptService
 
         return await response.Content.ReadFromJsonAsync<WarehouseReceiptResponseDto>(ct)
             ?? throw new InvalidOperationException("Empty response from update warehouse receipt endpoint.");
+    }
+
+    public async Task<OpeningStockImportResultDto> ImportOpeningStockAsync(
+        Stream fileStream, string fileName, DateTime cutoffDate, bool apply, CancellationToken ct = default)
+    {
+        _logger.LogInformation("Importing opening stock from {FileName}, apply={Apply}", fileName, apply);
+        SetBearerToken();
+
+        using var content = new MultipartFormDataContent
+        {
+            { new StringContent(cutoffDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)), "cutoff_date" },
+            { new StringContent(apply ? "true" : "false"), "apply" },
+            { new StreamContent(fileStream), "file", fileName },
+        };
+
+        var response = await _httpClient.PostAsync("/api/v1/warehouse-receipts/import-opening-stock", content, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            throw new Exception("Máy chủ API chưa được cập nhật bản có tính năng nhập tồn kho.");
+        if (!response.IsSuccessStatusCode)
+        {
+            string? message = null;
+            try { message = (await response.Content.ReadFromJsonAsync<ApiErrorResponse>(ct))?.Error; }
+            catch { /* body không phải JSON — dùng thông báo mặc định bên dưới */ }
+            throw new Exception(message ?? $"Lỗi {(int)response.StatusCode}");
+        }
+
+        return await response.Content.ReadFromJsonAsync<OpeningStockImportResultDto>(ct)
+            ?? throw new InvalidOperationException("Empty response from import-opening-stock endpoint.");
     }
 
     public async Task<WarehouseReceiptResponseDto> UnconfirmAsync(int id, CancellationToken ct = default)

@@ -308,8 +308,7 @@
                                            VerticalAlignment="Center"/>
                         <controls:AppTextField Grid.Column="4"
                             Text="{Binding SelectedCustomer.Name, Mode=OneWay}"
-                            IsReadOnly="True"
-                            Placeholder="—"/>
+                            IsReadOnly="True"/>
                     </Grid>
 
                     <!-- Diễn giải -->
@@ -322,8 +321,7 @@
                                            Style="{StaticResource AppTypography.LabelSection}"
                                            VerticalAlignment="Center"/>
                         <controls:AppTextField Grid.Column="1"
-                            Text="{Binding Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            Placeholder="Diễn giải chứng từ"/>
+                            Text="{Binding Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                     </Grid>
 
                     <!-- NV bán hàng -->
@@ -353,8 +351,7 @@
                                            Style="{StaticResource AppTypography.LabelSection}"
                                            VerticalAlignment="Center"/>
                         <controls:AppTextField Grid.Column="1"
-                            Text="{Binding Reference, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            Placeholder="Số tham chiếu"/>
+                            Text="{Binding Reference, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                     </Grid>
 
                     <!-- Loại trả hàng — 2 RadioButton thay ComboBox, khớp ảnh mẫu MISA -->
@@ -402,8 +399,7 @@
                                        Style="{StaticResource AppTypography.LabelSection}"
                                        Margin="0,0,0,4"/>
                     <controls:AppTextField
-                        Text="{Binding DocumentNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        Placeholder="BTL00001"/>
+                        Text="{Binding DocumentNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                 </StackPanel>
             </Border>
         </Grid>
@@ -903,7 +899,6 @@
                                        VerticalAlignment="Top" Margin="0,4,0,0"/>
                     <controls:AppTextField Grid.Row="0" Grid.Column="1"
                         Text="{Binding Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        Placeholder="Ghi chú thêm"
                         AcceptsReturn="True"
                         Height="72"
                         TextWrapping="Wrap"

@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using DesktopLamour.Features.HomePage.Sales.Domain.Models;
 using DesktopLamour.Features.HomePage.Sales.ViewModels;
+using DesktopLamour.Shared.Helpers;
 
 namespace DesktopLamour.Features.HomePage.Sales.Views;
 
@@ -15,6 +16,7 @@ public partial class SalesOrderReportDetailView : UserControl
         InitializeComponent();
         _viewModel  = viewModel;
         DataContext = viewModel;
+        DataGridFooterSync.Attach(DetailGrid, FooterScroll);
     }
 
     private void DetailGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)

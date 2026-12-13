@@ -701,7 +701,7 @@
                          không phải ở đây). -->
                     <DataGridTextColumn Header="Doanh thu thuần"
                                         Binding="{Binding NetRevenue, Converter={StaticResource MoneyConverter}}"
-                                        Width="*"
+                                        Width="150"
                                         MinWidth="150">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource AppNumberCell}">
@@ -966,249 +966,257 @@
         <!--  IsCustomerGroupColumnVisible) mà code-behind dùng để ẩn cột thật ở DataGrid — nhờ vậy    -->
         <!--  canh đúng cột ở MỌI loại report (Mặt hàng/Khách hàng/Nhân viên/2 chiều). -->
         <!-- ══════════════════════════════════════════════ -->
+        <!-- Footer cuộn ngang + đổi độ rộng theo cột DataGrid (Shared/Helpers/DataGridFooterSync). -->
+        <!-- Độ rộng khai ở đây chỉ là giá trị ban đầu; thứ tự cột phải khớp DataGrid.          -->
         <Border Grid.Row="3"
                 Margin="24,12,24,24"
                 Background="{StaticResource AppColor.BackgroundPrimary}"
                 BorderBrush="{StaticResource AppColor.BorderThin}"
                 BorderThickness="1"
                 CornerRadius="8">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition>
-                        <ColumnDefinition.Style>
-                            <Style TargetType="ColumnDefinition">
-                                <Setter Property="Width" Value="95"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsOuterColumnVisible}" Value="False">
-                                        <Setter Property="Width" Value="0"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ColumnDefinition.Style>
-                    </ColumnDefinition>
-                    <ColumnDefinition>
-                        <ColumnDefinition.Style>
-                            <Style TargetType="ColumnDefinition">
-                                <Setter Property="Width" Value="180"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsOuterColumnVisible}" Value="False">
-                                        <Setter Property="Width" Value="0"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ColumnDefinition.Style>
-                    </ColumnDefinition>
-                    <ColumnDefinition>
-                        <ColumnDefinition.Style>
-                            <Style TargetType="ColumnDefinition">
-                                <Setter Property="Width" Value="180"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsMiddleColumnVisible}" Value="False">
-                                        <Setter Property="Width" Value="0"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ColumnDefinition.Style>
-                    </ColumnDefinition>
-                    <ColumnDefinition Width="95"/>   <!-- Mã hàng -->
-                    <ColumnDefinition Width="220"/>  <!-- Tên hàng -->
-                    <ColumnDefinition>
-                        <ColumnDefinition.Style>
-                            <Style TargetType="ColumnDefinition">
-                                <Setter Property="Width" Value="65"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsUnitColumnVisible}" Value="False">
-                                        <Setter Property="Width" Value="0"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ColumnDefinition.Style>
-                    </ColumnDefinition>
-                    <ColumnDefinition>
-                        <ColumnDefinition.Style>
-                            <Style TargetType="ColumnDefinition">
-                                <Setter Property="Width" Value="115"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsUnitColumnVisible}" Value="False">
-                                        <Setter Property="Width" Value="0"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ColumnDefinition.Style>
-                    </ColumnDefinition>
-                    <ColumnDefinition Width="125"/>  <!-- Doanh số bán -->
-                    <ColumnDefinition Width="115"/>  <!-- Chiết khấu -->
-                    <ColumnDefinition>
-                        <ColumnDefinition.Style>
-                            <Style TargetType="ColumnDefinition">
-                                <Setter Property="Width" Value="140"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsUnitColumnVisible}" Value="False">
-                                        <Setter Property="Width" Value="0"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ColumnDefinition.Style>
-                    </ColumnDefinition>
-                    <ColumnDefinition Width="125"/>  <!-- Giá trị trả lại -->
-                    <ColumnDefinition Width="140"/>  <!-- Giá trị giảm giá -->
-                    <ColumnDefinition Width="*" MinWidth="150"/>  <!-- Doanh thu thuần -->
-                    <ColumnDefinition>
-                        <ColumnDefinition.Style>
-                            <Style TargetType="ColumnDefinition">
-                                <Setter Property="Width" Value="150"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsCustomerAddressColumnsVisible}" Value="False">
-                                        <Setter Property="Width" Value="0"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ColumnDefinition.Style>
-                    </ColumnDefinition>
-                    <ColumnDefinition>
-                        <ColumnDefinition.Style>
-                            <Style TargetType="ColumnDefinition">
-                                <Setter Property="Width" Value="130"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsCustomerAddressColumnsVisible}" Value="False">
-                                        <Setter Property="Width" Value="0"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ColumnDefinition.Style>
-                    </ColumnDefinition>
-                    <ColumnDefinition>
-                        <ColumnDefinition.Style>
-                            <Style TargetType="ColumnDefinition">
-                                <Setter Property="Width" Value="130"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsCustomerAddressColumnsVisible}" Value="False">
-                                        <Setter Property="Width" Value="0"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ColumnDefinition.Style>
-                    </ColumnDefinition>
-                    <ColumnDefinition>
-                        <ColumnDefinition.Style>
-                            <Style TargetType="ColumnDefinition">
-                                <Setter Property="Width" Value="130"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsProfitColumnsVisible}" Value="False">
-                                        <Setter Property="Width" Value="0"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ColumnDefinition.Style>
-                    </ColumnDefinition>
-                    <ColumnDefinition>
-                        <ColumnDefinition.Style>
-                            <Style TargetType="ColumnDefinition">
-                                <Setter Property="Width" Value="130"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsProfitColumnsVisible}" Value="False">
-                                        <Setter Property="Width" Value="0"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ColumnDefinition.Style>
-                    </ColumnDefinition>
-                    <ColumnDefinition>
-                        <ColumnDefinition.Style>
-                            <Style TargetType="ColumnDefinition">
-                                <Setter Property="Width" Value="120"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsProfitColumnsVisible}" Value="False">
-                                        <Setter Property="Width" Value="0"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ColumnDefinition.Style>
-                    </ColumnDefinition>
-                    <ColumnDefinition>
-                        <ColumnDefinition.Style>
-                            <Style TargetType="ColumnDefinition">
-                                <Setter Property="Width" Value="130"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsCustomerGroupColumnVisible}" Value="False">
-                                        <Setter Property="Width" Value="0"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ColumnDefinition.Style>
-                    </ColumnDefinition>
-                </Grid.ColumnDefinitions>
+            <ScrollViewer x:Name="FooterScroll"
+                          HorizontalScrollBarVisibility="Hidden"
+                          VerticalScrollBarVisibility="Disabled"
+                          Focusable="False">
+                <!-- Lề phải 40 > thanh cuộn dọc của lưới, để footer cuộn được tới cuối như lưới. -->
+                <Grid Margin="0,0,40,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition>
+                            <ColumnDefinition.Style>
+                                <Style TargetType="ColumnDefinition">
+                                    <Setter Property="Width" Value="95"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsOuterColumnVisible}" Value="False">
+                                            <Setter Property="Width" Value="0"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ColumnDefinition.Style>
+                        </ColumnDefinition>
+                        <ColumnDefinition>
+                            <ColumnDefinition.Style>
+                                <Style TargetType="ColumnDefinition">
+                                    <Setter Property="Width" Value="180"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsOuterColumnVisible}" Value="False">
+                                            <Setter Property="Width" Value="0"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ColumnDefinition.Style>
+                        </ColumnDefinition>
+                        <ColumnDefinition>
+                            <ColumnDefinition.Style>
+                                <Style TargetType="ColumnDefinition">
+                                    <Setter Property="Width" Value="180"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsMiddleColumnVisible}" Value="False">
+                                            <Setter Property="Width" Value="0"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ColumnDefinition.Style>
+                        </ColumnDefinition>
+                        <ColumnDefinition Width="95"/>   <!-- Mã hàng -->
+                        <ColumnDefinition Width="220"/>  <!-- Tên hàng -->
+                        <ColumnDefinition>
+                            <ColumnDefinition.Style>
+                                <Style TargetType="ColumnDefinition">
+                                    <Setter Property="Width" Value="65"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsUnitColumnVisible}" Value="False">
+                                            <Setter Property="Width" Value="0"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ColumnDefinition.Style>
+                        </ColumnDefinition>
+                        <ColumnDefinition>
+                            <ColumnDefinition.Style>
+                                <Style TargetType="ColumnDefinition">
+                                    <Setter Property="Width" Value="115"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsUnitColumnVisible}" Value="False">
+                                            <Setter Property="Width" Value="0"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ColumnDefinition.Style>
+                        </ColumnDefinition>
+                        <ColumnDefinition Width="125"/>  <!-- Doanh số bán -->
+                        <ColumnDefinition Width="115"/>  <!-- Chiết khấu -->
+                        <ColumnDefinition>
+                            <ColumnDefinition.Style>
+                                <Style TargetType="ColumnDefinition">
+                                    <Setter Property="Width" Value="140"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsUnitColumnVisible}" Value="False">
+                                            <Setter Property="Width" Value="0"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ColumnDefinition.Style>
+                        </ColumnDefinition>
+                        <ColumnDefinition Width="125"/>  <!-- Giá trị trả lại -->
+                        <ColumnDefinition Width="140"/>  <!-- Giá trị giảm giá -->
+                        <ColumnDefinition Width="*" MinWidth="150"/>  <!-- Doanh thu thuần -->
+                        <ColumnDefinition>
+                            <ColumnDefinition.Style>
+                                <Style TargetType="ColumnDefinition">
+                                    <Setter Property="Width" Value="150"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsCustomerAddressColumnsVisible}" Value="False">
+                                            <Setter Property="Width" Value="0"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ColumnDefinition.Style>
+                        </ColumnDefinition>
+                        <ColumnDefinition>
+                            <ColumnDefinition.Style>
+                                <Style TargetType="ColumnDefinition">
+                                    <Setter Property="Width" Value="130"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsCustomerAddressColumnsVisible}" Value="False">
+                                            <Setter Property="Width" Value="0"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ColumnDefinition.Style>
+                        </ColumnDefinition>
+                        <ColumnDefinition>
+                            <ColumnDefinition.Style>
+                                <Style TargetType="ColumnDefinition">
+                                    <Setter Property="Width" Value="130"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsCustomerAddressColumnsVisible}" Value="False">
+                                            <Setter Property="Width" Value="0"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ColumnDefinition.Style>
+                        </ColumnDefinition>
+                        <ColumnDefinition>
+                            <ColumnDefinition.Style>
+                                <Style TargetType="ColumnDefinition">
+                                    <Setter Property="Width" Value="130"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsProfitColumnsVisible}" Value="False">
+                                            <Setter Property="Width" Value="0"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ColumnDefinition.Style>
+                        </ColumnDefinition>
+                        <ColumnDefinition>
+                            <ColumnDefinition.Style>
+                                <Style TargetType="ColumnDefinition">
+                                    <Setter Property="Width" Value="130"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsProfitColumnsVisible}" Value="False">
+                                            <Setter Property="Width" Value="0"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ColumnDefinition.Style>
+                        </ColumnDefinition>
+                        <ColumnDefinition>
+                            <ColumnDefinition.Style>
+                                <Style TargetType="ColumnDefinition">
+                                    <Setter Property="Width" Value="120"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsProfitColumnsVisible}" Value="False">
+                                            <Setter Property="Width" Value="0"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ColumnDefinition.Style>
+                        </ColumnDefinition>
+                        <ColumnDefinition>
+                            <ColumnDefinition.Style>
+                                <Style TargetType="ColumnDefinition">
+                                    <Setter Property="Width" Value="130"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsCustomerGroupColumnVisible}" Value="False">
+                                            <Setter Property="Width" Value="0"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ColumnDefinition.Style>
+                        </ColumnDefinition>
+                    </Grid.ColumnDefinitions>
 
-                <controls:AppLabel Grid.Column="0" Grid.ColumnSpan="6"
-                                   Text="{Binding RowCount, StringFormat='Số dòng = {0}'}"
-                                   Style="{StaticResource AppTypography.BodyCaption}"
-                                   Foreground="{StaticResource AppColor.TextSecondary}"
-                                   VerticalAlignment="Center"
-                                   Padding="6,10"/>
+                    <controls:AppLabel Grid.Column="0" Grid.ColumnSpan="6"
+                                       Text="{Binding RowCount, StringFormat='Số dòng = {0}'}"
+                                       Style="{StaticResource AppTypography.BodyCaption}"
+                                       Foreground="{StaticResource AppColor.TextSecondary}"
+                                       VerticalAlignment="Center"
+                                       Padding="6,10"/>
 
-                <TextBlock Grid.Column="6"
-                           Text="{Binding TotalQuantitySold}"
-                           FontWeight="Bold"
-                           TextAlignment="Right"
-                           VerticalAlignment="Center"
-                           Padding="6,10"/>
+                    <TextBlock Grid.Column="6"
+                               Text="{Binding TotalQuantitySold}"
+                               FontWeight="Bold"
+                               TextAlignment="Right"
+                               VerticalAlignment="Center"
+                               Padding="6,10"/>
 
-                <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="7"
-                           Text="{Binding TotalSalesAmount, Converter={StaticResource MoneyConverter}}"
-                           FontWeight="Bold"
-                           TextAlignment="Right"
-                           VerticalAlignment="Center"
-                           Padding="6,10"/>
+                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="7"
+                               Text="{Binding TotalSalesAmount, Converter={StaticResource MoneyConverter}}"
+                               FontWeight="Bold"
+                               TextAlignment="Right"
+                               VerticalAlignment="Center"
+                               Padding="6,10"/>
 
-                <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="8"
-                           Text="{Binding TotalDiscountAmount, Converter={StaticResource MoneyConverter}}"
-                           FontWeight="Bold"
-                           TextAlignment="Right"
-                           VerticalAlignment="Center"
-                           Padding="6,10"/>
+                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="8"
+                               Text="{Binding TotalDiscountAmount, Converter={StaticResource MoneyConverter}}"
+                               FontWeight="Bold"
+                               TextAlignment="Right"
+                               VerticalAlignment="Center"
+                               Padding="6,10"/>
 
-                <TextBlock Grid.Column="9"
-                           Text="{Binding TotalReturnQuantity}"
-                           FontWeight="Bold"
-                           TextAlignment="Right"
-                           VerticalAlignment="Center"
-                           Padding="6,10"/>
+                    <TextBlock Grid.Column="9"
+                               Text="{Binding TotalReturnQuantity}"
+                               FontWeight="Bold"
+                               TextAlignment="Right"
+                               VerticalAlignment="Center"
+                               Padding="6,10"/>
 
-                <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="10"
-                           Text="{Binding TotalReturnValue, Converter={StaticResource MoneyConverter}}"
-                           FontWeight="Bold"
-                           TextAlignment="Right"
-                           VerticalAlignment="Center"
-                           Padding="6,10"/>
+                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="10"
+                               Text="{Binding TotalReturnValue, Converter={StaticResource MoneyConverter}}"
+                               FontWeight="Bold"
+                               TextAlignment="Right"
+                               VerticalAlignment="Center"
+                               Padding="6,10"/>
 
-                <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="11"
-                           Text="{Binding TotalDiscountValue, Converter={StaticResource MoneyConverter}}"
-                           FontWeight="Bold"
-                           TextAlignment="Right"
-                           VerticalAlignment="Center"
-                           Padding="6,10"/>
+                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="11"
+                               Text="{Binding TotalDiscountValue, Converter={StaticResource MoneyConverter}}"
+                               FontWeight="Bold"
+                               TextAlignment="Right"
+                               VerticalAlignment="Center"
+                               Padding="6,10"/>
 
-                <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="12"
-                           Text="{Binding TotalNetRevenue, Converter={StaticResource MoneyConverter}}"
-                           FontWeight="Bold"
-                           TextAlignment="Right"
-                           VerticalAlignment="Center"
-                           Padding="6,10"/>
+                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="12"
+                               Text="{Binding TotalNetRevenue, Converter={StaticResource MoneyConverter}}"
+                               FontWeight="Bold"
+                               TextAlignment="Right"
+                               VerticalAlignment="Center"
+                               Padding="6,10"/>
 
-                <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="16"
-                           Text="{Binding TotalCostAmount, Converter={StaticResource MoneyConverter}}"
-                           FontWeight="Bold"
-                           TextAlignment="Right"
-                           VerticalAlignment="Center"
-                           Padding="6,10"/>
+                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="16"
+                               Text="{Binding TotalCostAmount, Converter={StaticResource MoneyConverter}}"
+                               FontWeight="Bold"
+                               TextAlignment="Right"
+                               VerticalAlignment="Center"
+                               Padding="6,10"/>
 
-                <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="17"
-                           Text="{Binding TotalGrossProfit, Converter={StaticResource MoneyConverter}}"
-                           FontWeight="Bold"
-                           TextAlignment="Right"
-                           VerticalAlignment="Center"
-                           Padding="6,10"/>
-            </Grid>
+                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="17"
+                               Text="{Binding TotalGrossProfit, Converter={StaticResource MoneyConverter}}"
+                               FontWeight="Bold"
+                               TextAlignment="Right"
+                               VerticalAlignment="Center"
+                               Padding="6,10"/>
+                </Grid>
+            </ScrollViewer>
         </Border>
 
     </Grid>

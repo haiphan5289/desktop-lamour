@@ -276,7 +276,6 @@
                         <controls:AppSuggestTextBox Grid.Column="4"
                             Text="{Binding CustomerNameText, Mode=TwoWay}"
                             Suggestions="{Binding Customers}"
-                            Placeholder="Tên khách hàng hiển thị trên hoá đơn"
                             SuggestionPickedCommand="{Binding CustomerNameSuggestionPickedCommand}"/>
                     </Grid>
 
@@ -291,8 +290,7 @@
                                            Style="{StaticResource AppTypography.LabelSection}"
                                            VerticalAlignment="Center"/>
                         <controls:AppTextField Grid.Column="1"
-                            Text="{Binding CustomerAddressText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            Placeholder="Địa chỉ khách hàng hiển thị trên hoá đơn"/>
+                            Text="{Binding CustomerAddressText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                     </Grid>
 
                     <!-- Diễn giải -->
@@ -305,8 +303,7 @@
                                            Style="{StaticResource AppTypography.LabelSection}"
                                            VerticalAlignment="Center"/>
                         <controls:AppTextField Grid.Column="1"
-                            Text="{Binding Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            Placeholder="Diễn giải chứng từ"/>
+                            Text="{Binding Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                     </Grid>
 
                     <!-- NV bán hàng -->
@@ -337,8 +334,7 @@
                                            Style="{StaticResource AppTypography.LabelSection}"
                                            VerticalAlignment="Center"/>
                         <controls:AppTextField Grid.Column="1"
-                            Text="{Binding Reference, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            Placeholder="Số tham chiếu"/>
+                            Text="{Binding Reference, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                     </Grid>
 
                     <!-- Điều khoản thanh toán -->
@@ -360,15 +356,13 @@
                                            Style="{StaticResource AppTypography.LabelSection}"
                                            VerticalAlignment="Center"/>
                         <controls:AppTextField Grid.Column="1"
-                            Text="{Binding PaymentTerms, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            Placeholder="Điều khoản"/>
+                            Text="{Binding PaymentTerms, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
                         <controls:AppLabel Grid.Column="3" Text="Số ngày nợ"
                                            Style="{StaticResource AppTypography.LabelSection}"
                                            VerticalAlignment="Center"/>
                         <controls:AppTextField Grid.Column="5"
-                            Text="{Binding PaymentDueDays, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            Placeholder="0"/>
+                            Text="{Binding PaymentDueDays, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
                         <controls:AppLabel Grid.Column="7" Text="Hạn thanh toán"
                                            Style="{StaticResource AppTypography.LabelSection}"
@@ -403,8 +397,7 @@
                                        Style="{StaticResource AppTypography.LabelSection}"
                                        Margin="0,0,0,4"/>
                     <controls:AppTextField
-                        Text="{Binding DocumentNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        Placeholder="{Binding DocumentNumberPlaceholder}"/>
+                        Text="{Binding DocumentNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                 </StackPanel>
             </Border>
         </Grid>
@@ -825,7 +818,6 @@
                                        VerticalAlignment="Top" Margin="0,4,0,0"/>
                     <controls:AppTextField Grid.Row="0" Grid.Column="1"
                         Text="{Binding Notes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        Placeholder="Ghi chú thêm"
                         AcceptsReturn="True"
                         Height="72"
                         TextWrapping="Wrap"
@@ -836,16 +828,14 @@
                                        Style="{StaticResource AppTypography.LabelSection}"
                                        VerticalAlignment="Center"/>
                     <controls:AppTextField Grid.Row="2" Grid.Column="1"
-                        Text="{Binding DeliveryMethod, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        Placeholder="Phương thức giao hàng"/>
+                        Text="{Binding DeliveryMethod, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
                     <!-- PT Thanh toán -->
                     <controls:AppLabel Grid.Row="4" Grid.Column="0" Text="PT Thanh toán"
                                        Style="{StaticResource AppTypography.LabelSection}"
                                        VerticalAlignment="Center"/>
                     <controls:AppTextField Grid.Row="4" Grid.Column="1"
-                        Text="{Binding PaymentMethod, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        Placeholder="Phương thức thanh toán"/>
+                        Text="{Binding PaymentMethod, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
             </TabItem>
 

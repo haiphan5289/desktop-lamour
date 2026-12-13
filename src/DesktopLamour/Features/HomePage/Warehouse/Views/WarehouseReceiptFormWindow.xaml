@@ -118,30 +118,26 @@
                     <controls:AppTextField Grid.Row="0" Grid.Column="3"
                         Text="{Binding SelectedObject.Name, Mode=OneWay}"
                         IsReadOnly="True"
-                        Focusable="False"
-                        Placeholder="Tên nhà cung cấp"/>
+                        Focusable="False"/>
 
                     <controls:AppLabel Grid.Row="2" Grid.Column="0" Text="Người giao hàng"
                                        Style="{StaticResource AppTypography.LabelSection}"
                                        VerticalAlignment="Center"/>
                     <controls:AppTextField Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3"
-                        Text="{Binding DeliveryPerson, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        Placeholder="Tên người giao hàng"/>
+                        Text="{Binding DeliveryPerson, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
                     <!-- Diễn giải (bước 2) — gõ tay tự do -->
                     <controls:AppLabel Grid.Row="4" Grid.Column="0" Text="Diễn giải"
                                        Style="{StaticResource AppTypography.LabelSection}"
                                        VerticalAlignment="Center"/>
                     <controls:AppTextField Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3"
-                        Text="{Binding Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        Placeholder="Mô tả phiếu nhập kho"/>
+                        Text="{Binding Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
                     <controls:AppLabel Grid.Row="6" Grid.Column="0" Text="Tham chiếu"
                                        Style="{StaticResource AppTypography.LabelSection}"
                                        VerticalAlignment="Center"/>
                     <controls:AppTextField Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="3"
-                        Text="{Binding Reference, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        Placeholder="Số tham chiếu"/>
+                        Text="{Binding Reference, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
             </Border>
 

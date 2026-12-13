@@ -230,6 +230,10 @@ public partial class WarehouseReceiptPrintWindow : Window
         // tự thêm (khác với "Nhóm HHDV mua vào"/"Số lô"... đã bỏ qua ở các tab trước vì không có data).
         rowGroup.Rows.Add(HeaderRow("A", "B", "C", "D", "E", "1", "2", "3"));
 
+        // 2026-12-13: phiếu nhập kho hàng bán trả lại để TRỐNG Đơn giá / Thành tiền / Cộng (khớp mẫu
+        // MISA) — chỉ ở bản in, giá vốn lưu trong phiếu không đổi.
+        var hidePrices = receipt.ReceiptType == ReturnedGoodsReceiptType;
+
         var stt = 1;
         foreach (var line in receipt.Lines)
         {
@@ -240,8 +244,8 @@ public partial class WarehouseReceiptPrintWindow : Window
                 "",
                 line.Unit,
                 line.Quantity.ToString("0.##"),
-                FormatMoney(line.UnitPrice),
-                FormatMoney(line.Amount)));
+                hidePrices ? "" : FormatMoney(line.UnitPrice),
+                hidePrices ? "" : FormatMoney(line.Amount)));
         }
 
         var congRow = new TableRow();
@@ -253,7 +257,7 @@ public partial class WarehouseReceiptPrintWindow : Window
             BorderThickness = new Thickness(0.5),
             Padding         = new Thickness(4, 6, 4, 6),
         });
-        var congValuePara = new Paragraph(new Bold(new Run(FormatMoney(receipt.TotalAmount))))
+        var congValuePara = new Paragraph(new Bold(new Run(hidePrices ? "" : FormatMoney(receipt.TotalAmount))))
         {
             TextAlignment = TextAlignment.Right,
         };
@@ -271,7 +275,7 @@ public partial class WarehouseReceiptPrintWindow : Window
 
         // Để trống khi chưa có tiền thật (TotalAmount = 0) thay vì tự ghi "Không đồng" — khớp mẫu
         // MISA (dòng để trống, chờ điền tay/dữ liệu thật) thay vì hiện chữ như đã có giá trị.
-        var amountInWords = receipt.TotalAmount == 0 ? "" : VietnameseNumberToWordsHelper.ToWords(receipt.TotalAmount);
+        var amountInWords = hidePrices || receipt.TotalAmount == 0 ? "" : VietnameseNumberToWordsHelper.ToWords(receipt.TotalAmount);
         content.Blocks.Add(new Paragraph(new Run($"- Tổng số tiền (Viết bằng chữ): {amountInWords}"))
         {
             Margin = new Thickness(0, 8, 0, 3),
@@ -317,6 +321,7 @@ public partial class WarehouseReceiptPrintWindow : Window
     }
 
     private const int ProductNameColumnIndex = 2;
+    private const int ReturnedGoodsReceiptType = 2;
 
     private static TableRow HeaderRow(params string[] headers)
     {

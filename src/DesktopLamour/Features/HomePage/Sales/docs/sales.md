@@ -279,7 +279,7 @@ yêu cầu, "Treo" còn dùng để lưu tạm 1 đơn MỚI chưa hoàn chỉnh
 | Drill-down trigger = double-click dòng (2026-07-31) | Double-click 1 dòng SẢN PHẨM/KHÁCH HÀNG/NHÂN VIÊN con (leaf row) trong `ReportGrid` → mở trang "Sổ chi tiết bán hàng"; double-click trúng dòng GROUP HEADER (Expander của report 2 chiều) không làm gì nếu chưa từng chọn dòng nào trước đó — `DataGrid.SelectedItem` không đổi khi click vào Expander (nó không phải 1 data row thật) |
 | Drill-down lọc theo CẢ 2 chiều khi report 2 vế (2026-07-31) | Vd "Khách hàng & mặt hàng": double-click dòng sản phẩm trong nhóm 1 khách hàng → sổ chi tiết lọc theo ĐÚNG `customer_id` VÀ `product_id` đó (không chỉ 1 chiều) — `ReportDisplayRow` lưu ID của cả outer dimension (`SetOuterId`, gắn cùng lúc với `GroupKey`/`GroupLabel`) lẫn inner dimension (`Aggregate` tự set qua `IdFor`) |
 | Drill-down kế thừa filter gốc (2026-07-31) | Ngày (Từ/Đến), Đơn vị tính, Nhóm VTHH từ `CurrentFilter` của báo cáo tổng hợp được truyền nguyên sang `SalesOrderDetailFilter` — chỉ thêm/ghi đè `product_id`/`customer_id`/`employee_id` theo dòng vừa click |
-| Sổ chi tiết chỉ có dữ liệu BÁN HÀNG, chưa gộp trả lại (2026-07-31, biết trước, chưa xử lý) | Gọi lại `IGetSalesOrderReportUseCase`/`GET /report` (endpoint cấp DÒNG, trước đó không còn ai gọi từ 2026-07-18) — endpoint này chỉ trả `SalesOrderLine`, không có `SalesReturnLine`. Vì vậy tổng số liệu ở "Sổ chi tiết" sẽ KHÔNG khớp tuyệt đối với số "Doanh thu thuần" ở báo cáo tổng hợp (vốn đã gộp cả trả lại qua `/summary-report`) nếu khách/sản phẩm đó có phát sinh trả lại trong kỳ — phạm vi đã chốt với user, có thể mở rộng sau bằng cách merge thêm `ISalesReturnRepository.GetReportLinesAsync` |
+| ~~Sổ chi tiết chỉ có dữ liệu BÁN HÀNG, chưa gộp trả lại~~ (2026-07-31) — **ĐÃ XỬ LÝ 2026-12-02**, xem "Update — 2026-12-02" cuối file | Gọi lại `IGetSalesOrderReportUseCase`/`GET /report` (endpoint cấp DÒNG, trước đó không còn ai gọi từ 2026-07-18) — endpoint này chỉ trả `SalesOrderLine`, không có `SalesReturnLine`. Vì vậy tổng số liệu ở "Sổ chi tiết" sẽ KHÔNG khớp tuyệt đối với số "Doanh thu thuần" ở báo cáo tổng hợp (vốn đã gộp cả trả lại qua `/summary-report`) nếu khách/sản phẩm đó có phát sinh trả lại trong kỳ — phạm vi đã chốt với user, có thể mở rộng sau bằng cách merge thêm `ISalesReturnRepository.GetReportLinesAsync` |
 | Sổ chi tiết bán hàng — lọc theo từng cột, nhúng thẳng trong header (mới 2026-08-22, sửa lại từ bản popup ban đầu) | `SalesOrderReportDetailView` mỗi cột có 1 control filter đặt ngay trong `DataGridTextColumn.HeaderTemplate`, KHÔNG dùng `Popup` — luôn hiện sẵn, không cần bấm mở. 6 cột text (Số chứng từ/Khách hàng/Nhân viên/Mã hàng/Tên hàng/ĐVT) chỉ có 1 `AppTextField` bind 2-way lên property `Filter*` (string) trên ViewModel, lọc = Contains (case-insensitive) trên đúng chuỗi hiển thị ở cell. Cột Ngày hạch toán + 7 cột số dùng `DateColumnFilter`/`NumericColumnFilter` (`Domain/Models/ColumnFilterModels.cs`) — 1 `ComboBox` nhỏ (chỉ hiện ký hiệu qua `FilterOperatorSymbolConverter`, tooltip hiện nhãn đầy đủ qua `FilterOperatorLabelConverter`) đặt cạnh 1 `AppTextField`/`DatePicker` nhập giá trị, cả 2 nằm trong 1 `Grid` 2 cột ngay dưới label tiêu đề — không có control nào ẩn sau click |
 | Sổ chi tiết bán hàng — vì sao không dùng `Popup` | Bản đầu tiên dùng `ToggleButton` mở `Popup` chứa checklist/operator để tiết kiệm không gian (giống ảnh MISA tĩnh), nhưng user muốn nội dung lọc luôn hiện "kế bên icon" — không cần bấm. Đổi lại: bỏ hẳn checklist đa-giá-trị cho cột text (không đủ chỗ hiện inline), quay về Contains-textbox đơn giản; cột ngày/số giữ được operator+value vì `ComboBox` + `AppTextField`/`DatePicker` đủ nhỏ để nhúng cạnh nhau trong 1 header ~90-140px (đã nới rộng vài cột: Ngày hạch toán 105→135, Số lượng 75→95, Đơn giá 100→120, CK% 90→110, Thành tiền 110→130, Thuế suất 80→100, Tiền thuế 100→120, Tổng cộng 120→140, ĐVT 60→70) |
 | Sổ chi tiết bán hàng — filter là client-side, không gọi lại API | `LoadAsync` load 1 lần vào `_allItems` (list gốc, không đổi khi lọc); `ApplyFilters()` derive `Items` (collection bind DataGrid) = `_allItems.Where(MatchesAllFilters)` mỗi khi 1 trong 14 filter đổi (6 property string qua `OnFilter*Changed` partial hook, 8 filter object qua callback `Changed` gán trong `WireColumnFilters()`) — không có round-trip BE nào cho việc lọc theo cột |
@@ -1147,3 +1147,69 @@ Trong lúc test tính năng trên, phát hiện thêm 1 bug không liên quan (l
 *Updated 2026-11-15 (bỏ ô footer dư "Tổng tiền thanh toán" ở popup Chứng từ bán hàng — WPF-only): user báo footer thừa 1 ô "Tổng tiền thanh toán" (chưa thuế). Footer còn 4 ô khớp MISA: Tổng tiền hàng / Tổng tiền chiết khấu / Tổng tiền thuế / **Tổng thanh toán (gồm thuế)** (giữ nguyên tên). Chỉ bỏ phần HIỂN THỊ trong `SalesOrderWindow.xaml`; `SalesOrderViewModel.TotalPayment` vẫn được tính vì còn dùng để gửi `total_amount` lên BE và tính `GrandTotal`. Không đổi BE, không đổi cách tính, không đổi cột "Tổng tiền thanh toán" của danh sách `SalesOrderListView` hay bản in.*
 
 *Updated 2026-11-16 (thiếu tồn kho → lưu Treo + cảnh báo, không mất đơn): user báo khi Cất chứng từ mà SP không đủ tồn thì app chỉ báo lỗi "Không thể ghi sổ"; đóng popup là mất đơn, trong khi MISA vẫn giữ đơn ở trạng thái treo. BE đổi (xem `be-window-lamour/.../Sales/docs/sales.md` mục 2026-11-16): Create/Update/Confirm thiếu tồn không còn 400 mà lưu đơn ở `Held` (Treo, không trừ kho) và trả thêm `stock_warning`. WPF: `SalesOrderResponseDto.StockWarning` (`stock_warning`); `SalesOrderViewModel.ShowStockWarningIfAny(result)` hiện `MessageBox` "Không đủ tồn kho" (danh sách SP thiếu + "đã được lưu ở trạng thái Treo") sau `SaveAsync` (Cất) và `ToggleConfirmAsync` (Ghi sổ từ đơn Treo mà vẫn thiếu). Popup GIỮ MỞ ở đơn Treo (form khóa, nhãn nút "Ghi sổ", `OrderSaved` đã bắn nên danh sách reload và hiện dòng Treo); bấm Thêm mới/Đóng để ra đơn tiếp. Lỗi khác (SP ngưng KD, thiếu Kho...) vẫn là 400 + MessageBox "Không thể ghi sổ" như cũ. Không đổi DI/service/XAML. Chưa test trên UTM thật.*
+
+## Update — 2026-12-02: "Sổ chi tiết bán hàng" đổi bộ cột khớp MISA + hiện dòng hàng bán bị trả lại
+
+Theo ảnh MISA (khoanh đỏ các cột cần thêm) và ảnh app (khoanh đỏ các cột cần bỏ). Phụ thuộc BE `GET /report` mới (xem `Sales/docs/sales.md` BE, mục cùng ngày).
+
+**Cột đã BỎ:** Tỷ lệ CK(%), Thành tiền, Thuế suất, Tiền thuế, Tổng cộng (cùng 5 filter `DiscountRateFilter/AmountFilter/TaxRateFilter/TaxAmountFilter/GrandTotalFilter`, 3 tổng `TotalAmount/TotalTaxAmount/TotalGrandTotal`, và `SalesOrderReportLineItem.Amount/TaxRate/TaxAmount/DiscountRate/GrandTotal`).
+
+**Cột đã THÊM** (thứ tự sau "Đơn giá", khớp MISA): Doanh số bán · Chiết khấu · Tổng số lượng trả lại · Giá trị trả lại · Giá trị giảm giá · Tên nhân viên bán hàng. Mỗi cột số có filter toán tử + giá trị như các cột số cũ (5 `NumericColumnFilter` mới: `SalesAmountFilter/DiscountAmountFilter/ReturnQuantityFilter/ReturnValueFilter/PriceReductionFilter`); cột nhân viên có ô lọc text `FilterEmployeeName`. Grid giờ **18 cột**; footer `ColumnDefinitions` phải khớp 18 cột này; footer có tổng SL bán, Doanh số bán, Chiết khấu, SL trả lại, Giá trị trả lại, Giá trị giảm giá. Print (17 cột) và Excel (18 cột) đổi theo cùng bộ cột.
+
+| Quyết định | Chi tiết |
+|---|---|
+| Dòng trả lại là hàng riêng | `SalesOrderReportLineItem.IsReturn = true`: cột bán = 0, cột trả lại có số, Chiết khấu âm (hiện dạng "(560.000)" qua `MoneyConverter`). Tổng footer = tổng đại số nên khớp báo cáo tổng hợp |
+| Double-click dòng trả lại | `OpenOrderAsync` chặn và báo "chưa mở được từ Sổ chi tiết bán hàng" — `OrderId` của dòng này là Id chứng từ TRẢ LẠI, gọi `GetSalesOrderById` sẽ sai. Mở được chứng từ trả lại từ sổ chi tiết là việc có thể làm sau |
+| "Giá trị giảm giá" luôn 0 | `SalesOrderReportLineItem.PriceReductionValue => 0m` — domain chưa có giảm giá riêng (giống báo cáo tổng hợp). Giữ cột + filter + tổng để khớp MISA |
+| Không đổi | Điều hướng drill-down, `SalesOrderDetailFilter`, tiêu đề, 10 cột đầu (ngày/số CT/diễn giải/khách/hàng/ĐVT) |
+
+Build WPF 0 lỗi/0 cảnh báo. Chưa kiểm tra render trên UTM.
+
+## Update — 2026-12-02: hộp lọc báo cáo bán hàng bắt chọn đủ từng bước + Kỳ báo cáo tự khớp ngày
+
+Hộp `SalesOrderReportFilterWindow` ("Tổng hợp bán hàng — Bộ lọc") dùng chung cho màn hub `SalesViewModel` và nút "Chọn tham số" của `SalesOrderReportViewModel`, nên sửa 1 chỗ là áp dụng cho cả hai. Hai lỗi người dùng báo:
+
+| Lỗi | Sửa |
+|---|---|
+| Bấm Từ/Đến = 30/11 mà ô "Kỳ báo cáo" vẫn hiện "Hôm nay" (hôm nay 01/12) | `OnFromDateChanged/OnToDateChanged` → `SyncPeriodWithDates()`: tự đổi Kỳ sang kỳ có sẵn khớp đúng khoảng ngày (30/11 → "Hôm qua"), không kỳ nào khớp thì "Tùy chỉnh". Kỳ đang chọn được ưu tiên nếu vẫn khớp (ngày mùng 1: "Hôm nay" và "Đầu tháng đến hiện tại" trùng khoảng). Cờ `_applyingPeriod` chặn vòng lặp khi chính code điền ngày theo kỳ. Logic khoảng ngày chuyển vào `SalesOrderReportPeriods.Range()/Match()` (dùng chung cho chọn kỳ → điền ngày và sửa ngày → khớp kỳ) |
+| Không tick mặt hàng nào vẫn "Đồng ý" xem được báo cáo (rỗng = tất cả) | `Submit()` validate: phải có Từ + Đến ngày, Từ ≤ Đến, và **ít nhất 1 mặt hàng** được tick; thiếu thì hiện banner đỏ trong hộp (`HasError`/`ErrorMessage`, giống hộp Quỹ) và KHÔNG đóng hộp. Ô "Chọn tất cả" vẫn là cách tick nhanh toàn bộ |
+
+Hệ quả cần nhớ: `ProductIds` trong `SalesOrderReportFilter` từ giờ luôn có ít nhất 1 phần tử khi đi qua hộp này; "Xóa điều kiện" xóa cả ngày + tick mặt hàng nên phải chọn lại đủ trước khi Đồng ý. Áp dụng cho MỌI kiểu "Thống kê theo".
+
+**Các hộp báo cáo khác (rà cùng đợt):** hộp "Sổ kế toán chi tiết quỹ tiền mặt" (`CashLedgerReportFilterViewModel`) đã đúng từ trước (sửa ngày → "Tùy chọn", bắt chọn ngày + ≥1 tài khoản) — không đổi. Hộp "Chọn tham số" của Tổng hợp tồn kho (`TongHopTonKhoViewModel`/`TongHopTonKhoParamsWindow`) cùng lỗi → đã sửa tương tự: sửa Từ/Đến thì Kỳ tự khớp hoặc "Tùy chọn", "Đồng ý" bắt Từ ≤ Đến và ≥1 kho (báo bằng MessageBox, giữ hộp mở). `DepositDeductionReportView` chỉ có ô Từ/Đến ngày, không có "Kỳ báo cáo" nên không áp dụng.
+
+Test: `tests/DesktopLamour.Tests/Features/Sales/SalesOrderReportPeriodsTests.cs` (6 test cho `Match/Range`). Project test nhắm `net8.0-windows` nên chưa chạy được trên Mac — đã kiểm tra cùng logic bằng console app tạm, 7/7 đúng. Chưa kiểm tra giao diện trên UTM.
+
+
+## Update — 2026-12-13: dòng tổng báo cáo bán hàng cuộn theo cột (khớp MISA)
+
+**Lỗi:** ở "Sổ chi tiết bán hàng" và "Tổng hợp bán hàng", footer là 1 `Grid` đứng yên. Cuộn ngang lưới thì số tổng nằm dưới cột khác, và tổng của các cột ngoài mép phải không xem được.
+
+**Sửa:** footer bọc trong `ScrollViewer` (`FooterScroll`, thanh cuộn ẩn); helper dùng chung `Shared/Helpers/DataGridFooterSync.Attach(grid, footer)` đồng bộ vị trí cuộn ngang, độ rộng cột và ẩn/hiện cột theo DataGrid.
+
+- ColumnDefinitions của footer phải cùng thứ tự với `DataGrid.Columns` (độ rộng trong XAML chỉ là giá trị ban đầu).
+- Kéo **đổi thứ tự** cột chưa được đồng bộ sang footer.
+- "Số dòng = N" cuộn theo cùng dòng tổng.
+
+Build WPF 0 lỗi/0 cảnh báo. Chưa kiểm tra giao diện trên Windows.
+
+## Update — 2026-12-13: cột "Diễn giải" ở "Sổ chi tiết bán hàng" có ô lọc
+
+Thêm `FilterLineDescription` (lọc contains trên Tên hàng, vì cột "Diễn giải" đang hiển thị Tên hàng). Lọc độc lập với ô "Tên hàng" (AND), được "Xóa điều kiện" reset, và áp dụng cho dòng tổng + In/Xuất khẩu như các ô lọc khác.
+
+## Update — 2026-12-13: chỉnh mẫu in "Hóa đơn bán hàng"
+
+`Views/SalesOrderPrintWindow.xaml.cs`:
+- STT in 2 chữ số (`01`, `02`…).
+- CK in `35%`, `40%` (bỏ `,00`; giữ phần lẻ nếu có).
+- Bỏ cột "Thuế suất", cột "Tên sản phẩm" rộng hơn (104 → 228).
+- Cuối bảng có 3 dòng: "Cộng tiền hàng" (`TotalAmount`), "Thuế suất GTGT" + "Tiền thuế GTGT" (`TotalTaxAmount`), "Tổng cộng tiền thanh toán". Luôn hiện đủ 3 dòng; nhiều mức thuế thì liệt kê hết, không có thuế thì ô thuế suất trống.
+- Bỏ luôn cột "Tổng cộng" từng dòng (khớp mẫu MISA): chỉ còn 1 cột tiền "Thành tiền" (chưa thuế), số ở 3 dòng cuối thẳng dưới cột này; số thuế suất có đường chấm bên dưới.
+
+## Update — 2026-12-13: dòng tổng màn danh sách chứng từ cuộn theo cột
+
+"Chứng từ bán hàng" và "Chứng từ hàng bán bị trả lại" dùng chung `Shared/Helpers/DataGridFooterSync` như 2 báo cáo bán hàng: footer bọc trong `ScrollViewer` (`FooterScroll`), đi theo cuộn ngang và độ rộng cột của DataGrid. Thứ tự ColumnDefinitions của footer phải khớp `DataGrid.Columns`.
+
+## Update — 2026-12-13: dòng tổng kẻ từng ô (khớp MISA)
+
+`DataGridFooterSync` kẻ vạch dọc cho từng ô của dòng tổng, cùng màu đường kẻ của DataGrid. Áp dụng cho cả 4 màn dùng helper.

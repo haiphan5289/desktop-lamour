@@ -413,3 +413,11 @@ Bug crash bên dưới là lỗi **có sẵn từ trước** trong `WarehouseRec
 *Updated 2026-10-10 ("Phiếu nhập kho" — Kho, TK Nợ, TK Có chọn được ở từng dòng). **WPF-only, không đổi BE/DB** (BE đã lưu `warehouse_id`/`debit_account`/`credit_account` riêng từng dòng). Trước đây cột **Kho** chỉ hiện kho ngầm định của sản phẩm (không sửa được, lưu cứng theo sản phẩm) còn **TK Nợ/TK Có** là ô gõ tay. Giờ cả 3 cột là ô chọn (ComboBox ở `CellEditingTemplate`, ô hiện mã): **Kho** chọn trong các kho đang hoạt động (HH/TB), **TK Nợ/TK Có** chọn trong danh mục tài khoản (`IGetAccountSettingsUseCase`, hiện "mã — diễn giải"). Chọn sản phẩm vẫn tự điền mặc định (kho ngầm định của sản phẩm → HH; TK Nợ 1561; TK Có 1112) nhưng đổi tay được. `WarehouseReceiptLineItem.SelectedWarehouse` + `DefaultWarehouseResolver`; Cất gửi `WarehouseId = SelectedWarehouse.Id` (fallback kho ngầm định → 4). Mở lại phiếu đã lưu: kho nạp từ danh sách KHÔNG lọc (`_allWarehouses`) nên kho đã ngưng hoạt động vẫn hiện đúng; mã TK đã lưu mà không còn trong danh mục vẫn hiện nguyên trên ô (chỉ dropdown không chọn sẵn). Phiếu khóa (đã ghi sổ / chưa bấm Sửa) không mở được ô chọn. Verify: build WPF 0 lỗi/0 cảnh báo; **chưa chạy thử trên UTM**.*
 
 *Updated 2026-10-10 (×2, "Phiếu nhập kho"): ô chọn TK Nợ/TK Có đổi từ `ComboBox` thường sang `AppSearchableComboBox` dạng gọn (`IsCompact`/`CodeOnlyDisplay`/`CommitTypedText`) — cùng control với cột TK của Phiếu thu/Phiếu chi, gõ mã để tìm. Dữ liệu vẫn lưu mã chuỗi; `WarehouseReceiptLineItem.SelectedDebitAccount/SelectedCreditAccount` tra mã ↔ mục danh mục qua `AccountResolver`. Cột Kho giữ `ComboBox` như cột Kho của Chứng từ bán hàng.*
+
+## Nhập tồn kho đầu kỳ (2026-12-13)
+
+Màn Tổng hợp tồn kho → nút **📥 Nhập tồn kho...** → `ImportOpeningStockWindow` + `ImportOpeningStockViewModel`.
+
+- Chọn file Excel "Tổng hợp tồn kho" của MISA + ngày chốt → **Xem trước** (không ghi gì) → **Nhập tồn kho**.
+- Nút nhập chỉ bật khi bản xem trước không có lỗi và có dòng cần nhập; đổi file/ngày phải xem lại.
+- Gọi `POST /api/v1/warehouse-receipts/import-opening-stock` (`IWarehouseReceiptService.ImportOpeningStockAsync`) — cần API bản mới.

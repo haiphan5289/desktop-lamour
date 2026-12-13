@@ -16,6 +16,7 @@ public partial class SalesReturnListView : UserControl
     {
         InitializeComponent();
         DataContext = viewModel;
+        DataGridFooterSync.Attach(ReturnsGrid, FooterScroll);
         Loaded += async (_, _) => await viewModel.LoadSalesReturnsCommand.ExecuteAsync(null);
     }
 

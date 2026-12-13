@@ -189,8 +189,7 @@
                                            Style="{StaticResource AppTypography.LabelSection}"
                                            VerticalAlignment="Center"/>
                         <controls:AppTextField Grid.Column="1"
-                            Text="{Binding Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            Placeholder="Diễn giải"/>
+                            Text="{Binding Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                     </Grid>
 
                     <!-- Tham chiếu | Số tiền cọc -->
@@ -207,15 +206,13 @@
                                            Style="{StaticResource AppTypography.LabelSection}"
                                            VerticalAlignment="Center"/>
                         <controls:AppTextField Grid.Column="1"
-                            Text="{Binding Reference, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            Placeholder="Số tham chiếu"/>
+                            Text="{Binding Reference, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
                         <controls:AppLabel Grid.Column="3" Text="Số tiền cọc"
                                            Style="{StaticResource AppTypography.LabelSection}"
                                            VerticalAlignment="Center"/>
                         <controls:AppTextField Grid.Column="4"
-                            Text="{Binding Amount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, StringFormat=N0, ConverterCulture=vi-VN}"
-                            Placeholder="0"/>
+                            Text="{Binding Amount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, StringFormat=N0, ConverterCulture=vi-VN}"/>
                     </Grid>
 
                 </Grid>
@@ -246,7 +243,6 @@
                                        Margin="0,0,0,4"/>
                     <controls:AppTextField
                         Text="{Binding DocumentNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        Placeholder="Số chứng từ"
                         Margin="0,0,0,10"/>
 
                     <controls:AppLabel Text="Số dư còn lại"

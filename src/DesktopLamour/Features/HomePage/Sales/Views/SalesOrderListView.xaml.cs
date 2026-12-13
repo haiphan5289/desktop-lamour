@@ -16,6 +16,7 @@ public partial class SalesOrderListView : UserControl
     {
         InitializeComponent();
         DataContext = viewModel;
+        DataGridFooterSync.Attach(OrdersGrid, FooterScroll);
         Loaded += async (_, _) => await viewModel.LoadSalesOrdersCommand.ExecuteAsync(null);
     }
 

@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using DesktopLamour.Features.HomePage.Sales.Domain.Models;
 using DesktopLamour.Features.HomePage.Sales.ViewModels;
+using DesktopLamour.Shared.Helpers;
 
 namespace DesktopLamour.Features.HomePage.Sales.Views;
 
@@ -17,6 +18,7 @@ public partial class SalesOrderReportView : UserControl
         InitializeComponent();
         _viewModel  = viewModel;
         DataContext = viewModel;
+        DataGridFooterSync.Attach(ReportGrid, FooterScroll);
 
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         UpdateColumnVisibility();

@@ -172,8 +172,7 @@
                                            VerticalAlignment="Center"/>
                         <controls:AppTextField Grid.Column="1"
                             Text="{Binding PayerName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            IsEnabled="{Binding IsEditable}"
-                            Placeholder="Tên người nộp / nhân viên thu"/>
+                            IsEnabled="{Binding IsEditable}"/>
                     </Grid>
 
                     <!-- Địa chỉ -->
@@ -187,8 +186,7 @@
                                            VerticalAlignment="Center"/>
                         <controls:AppTextField Grid.Column="1"
                             Text="{Binding Address, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            IsEnabled="{Binding IsEditable}"
-                            Placeholder="Địa chỉ"/>
+                            IsEnabled="{Binding IsEditable}"/>
                     </Grid>
 
                     <!-- Lý do nộp (cố định) -->
@@ -229,8 +227,7 @@
                                                Margin="0,0,0,4"/>
                             <controls:AppTextField
                                 Text="{Binding Attachment, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                IsEnabled="{Binding IsEditable}"
-                                Placeholder="chứng từ gốc"/>
+                                IsEnabled="{Binding IsEditable}"/>
                         </StackPanel>
 
                         <StackPanel Grid.Column="5">
