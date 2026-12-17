@@ -415,7 +415,7 @@
                                 <StackPanel>
                                     <TextBlock Text="Số chứng từ" FontWeight="SemiBold"/>
                                     <controls:AppTextField Placeholder="Lọc..." HorizontalAlignment="Stretch"
-                                                            Text="{Binding DataContext.FilterDocumentNumber, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
+                                                            Text="{Binding DataContext.FilterDocumentNumber, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                                                             FontWeight="SemiBold" FontSize="12" Height="22" Margin="0,4,4,2"/>
                                 </StackPanel>
                             </DataTemplate>
@@ -433,7 +433,7 @@
                                 <StackPanel>
                                     <TextBlock Text="Diễn giải" FontWeight="SemiBold"/>
                                     <controls:AppTextField Placeholder="Lọc..." HorizontalAlignment="Stretch"
-                                                            Text="{Binding DataContext.FilterDescription, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
+                                                            Text="{Binding DataContext.FilterDescription, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                                                             FontWeight="SemiBold" FontSize="12" Height="22" Margin="0,4,4,2"/>
                                 </StackPanel>
                             </DataTemplate>
@@ -472,7 +472,7 @@
                                             </ComboBox.ItemTemplate>
                                         </ComboBox>
                                         <controls:AppTextField Grid.Column="1" Placeholder="Giá trị" TextAlignment="Right" HorizontalAlignment="Stretch"
-                                                                Text="{Binding DataContext.TotalAmountFilter.ValueText, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
+                                                                Text="{Binding DataContext.TotalAmountFilter.ValueText, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                                                                 FontWeight="SemiBold" FontSize="12" Height="22"/>
                                     </Grid>
                                 </StackPanel>
@@ -489,7 +489,7 @@
                                 <StackPanel>
                                     <TextBlock Text="Người giao/Người nhận" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                     <controls:AppTextField Placeholder="Lọc..." HorizontalAlignment="Stretch"
-                                                            Text="{Binding DataContext.FilterDeliveryOrReceiver, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
+                                                            Text="{Binding DataContext.FilterDeliveryOrReceiver, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                                                             FontWeight="SemiBold" FontSize="12" Height="22" Margin="0,4,4,2"/>
                                 </StackPanel>
                             </DataTemplate>
@@ -505,7 +505,7 @@
                                 <StackPanel>
                                     <TextBlock Text="Đối tượng" FontWeight="SemiBold"/>
                                     <controls:AppTextField Placeholder="Lọc..." HorizontalAlignment="Stretch"
-                                                            Text="{Binding DataContext.FilterObjectName, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
+                                                            Text="{Binding DataContext.FilterObjectName, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                                                             FontWeight="SemiBold" FontSize="12" Height="22" Margin="0,4,4,2"/>
                                 </StackPanel>
                             </DataTemplate>
@@ -520,7 +520,7 @@
                                 <StackPanel>
                                     <TextBlock Text="Đã lập CT bán hàng" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                     <controls:AppTextField Placeholder="Lọc..." HorizontalAlignment="Stretch"
-                                                            Text="{Binding DataContext.FilterHasSalesOrder, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
+                                                            Text="{Binding DataContext.FilterHasSalesOrder, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                                                             FontWeight="SemiBold" FontSize="12" Height="22" Margin="0,4,4,2"/>
                                 </StackPanel>
                             </DataTemplate>
@@ -598,7 +598,7 @@
                                 <StackPanel>
                                     <TextBlock Text="Loại chứng từ" FontWeight="SemiBold"/>
                                     <controls:AppTextField Placeholder="Lọc..." HorizontalAlignment="Stretch"
-                                                            Text="{Binding DataContext.FilterDocumentTypeLabel, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
+                                                            Text="{Binding DataContext.FilterDocumentTypeLabel, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                                                             FontWeight="SemiBold" FontSize="12" Height="22" Margin="0,4,4,2"/>
                                 </StackPanel>
                             </DataTemplate>

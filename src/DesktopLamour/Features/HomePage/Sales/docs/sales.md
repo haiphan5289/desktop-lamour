@@ -1213,3 +1213,32 @@ Thêm `FilterLineDescription` (lọc contains trên Tên hàng, vì cột "Diễ
 ## Update — 2026-12-13: dòng tổng kẻ từng ô (khớp MISA)
 
 `DataGridFooterSync` kẻ vạch dọc cho từng ô của dòng tổng, cùng màu đường kẻ của DataGrid. Áp dụng cho cả 4 màn dùng helper.
+
+## Update — 2026-12-14: mẫu in hóa đơn bán hàng
+
+- Nhãn cột "TÊN SẢN PHẨM" căn giữa (tên hàng bên dưới vẫn căn trái).
+- Các dòng tổng chỉ còn tiếng Việt: "Cộng tiền hàng", "Thuế suất GTGT", "Tiền thuế GTGT", "Tổng cộng tiền thanh toán".
+- Nhãn "GHI CHÚ ĐƠN HÀNG" in đậm.
+- Dòng chữ ký nằm ngay dưới dòng ngày tháng.
+- Số ở cột "THÀNH TIỀN" của từng dòng hàng căn phải, thẳng với số ở các dòng tổng.
+
+## Fix — 2026-12-15: "Thêm dòng" tưởng như không chạy
+
+Form nạp sẵn nhiều dòng trống, `AddLineCommand` lại thêm vào cuối danh sách nên dòng mới nằm ngoài màn hình. `DataGridLineContextMenuBehavior` giờ chèn dòng mới ngay dưới dòng đang chọn, chọn và cuộn tới nó; chuột phải vào ô nào thì chọn dòng đó. Áp dụng cho mọi form dùng behavior này.
+
+## Update — 2026-12-15: CK 0% để trống
+
+Mẫu in hóa đơn bán hàng không in "0%" ở cột CK (%) khi dòng không có chiết khấu (khớp MISA).
+
+## Update — 2026-12-15: ghi chú hàng khuyến mại (khớp MISA)
+
+- Đơn chỉ có hàng khuyến mại (mọi dòng `is_promotion`): dòng hàng chỉ in tên + SL, thêm 1 dòng cuối "(Hàng khuyến mại không thu tiền)", không STT/SL.
+- Đơn vừa khuyến mại vừa có tiền: ghi chú đi kèm sau tên từng dòng khuyến mại, giữ thứ tự nhập.
+
+## Fix — 2026-12-16: tổng thanh toán nhảy (…999) khi đang gõ Trừ cọc
+
+Phím đầu tiên ở ô Thành tiền của dòng Trừ cọc bật `IsAmountManual`, property này không nằm trong danh sách hoãn tính tổng ở `SalesOrderViewModel.AttachLineHandlers` nên footer tính ngay với -1. Đã thêm vào danh sách hoãn; tổng chỉ đổi sau khi gõ xong.
+
+## Fix — 2026-12-17: SL tồn trong popup chọn hàng không đổi sau khi Cất
+
+Danh sách sản phẩm được cache (`IProductCacheStore`) và trước đây chỉ làm mới khi sửa sản phẩm. `StockChangeCacheInvalidationHandler` giờ xoá cache sau mọi request ghi vào `sales-orders`, `sales-returns`, `warehouse-receipts`; bấm Thêm hoặc mở lại chứng từ sẽ thấy SL tồn mới.

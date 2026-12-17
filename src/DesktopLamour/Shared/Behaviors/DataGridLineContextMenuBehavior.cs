@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Media;
 
 namespace DesktopLamour.Shared.Behaviors;
 
@@ -76,9 +77,11 @@ public static class DataGridLineContextMenuBehavior
         if (d is not DataGrid grid) return;
 
         grid.PreviewKeyDown -= OnPreviewKeyDown;
+        grid.PreviewMouseRightButtonDown -= OnPreviewMouseRightButtonDown;
         if (!(bool)e.NewValue) return;
 
         grid.PreviewKeyDown += OnPreviewKeyDown;
+        grid.PreviewMouseRightButtonDown += OnPreviewMouseRightButtonDown;
         grid.ContextMenu = BuildContextMenu(grid);
     }
 
@@ -134,10 +137,58 @@ public static class DataGridLineContextMenuBehavior
 
     // ── Thêm dòng / Xóa dòng — ủy quyền cho AddLineCommand/RemoveLineCommand đã có sẵn trên ViewModel ──
 
+    // 2026-12-15: AddLineCommand luôn thêm vào CUỐI danh sách, mà form chứng từ nạp sẵn 50-100 dòng
+    // trống nên dòng mới nằm ngoài màn hình — user tưởng "Thêm dòng" không chạy. Chuyển dòng mới về
+    // ngay dưới dòng đang chọn (như MISA) rồi chọn + cuộn tới nó.
     private static void AddLine(DataGrid grid)
     {
+        if (grid.IsReadOnly) return;
+
         var command = GetCommand(grid.DataContext, GetAddCommandName(grid));
-        if (command?.CanExecute(null) == true) command.Execute(null);
+        if (command?.CanExecute(null) != true) return;
+        if (grid.ItemsSource is not IList lines) return;
+
+        // Phải commit ô đang sửa trước, nếu không đổi thứ tự dòng sẽ lỗi.
+        grid.CommitEdit(DataGridEditingUnit.Cell, true);
+        grid.CommitEdit(DataGridEditingUnit.Row, true);
+
+        var current = grid.CurrentCell.Item ?? grid.SelectedItem;
+        var countBefore = lines.Count;
+        command.Execute(null);
+        if (lines.Count <= countBefore) return;
+
+        var newLine = lines[lines.Count - 1];
+        var currentIndex = current is null ? -1 : lines.IndexOf(current);
+        if (currentIndex >= 0 && currentIndex + 1 < lines.Count - 1)
+        {
+            // Move (không phải Remove + Insert) để ViewModel không coi là xoá/thêm dòng lần nữa.
+            lines.GetType().GetMethod("Move", new[] { typeof(int), typeof(int) })
+                ?.Invoke(lines, new object[] { lines.Count - 1, currentIndex + 1 });
+        }
+
+        grid.SelectedItem = newLine;
+        grid.ScrollIntoView(newLine);
+        if (grid.Columns.Count > 0)
+            grid.CurrentCell = new DataGridCellInfo(newLine, grid.Columns[0]);
+    }
+
+    // Chuột phải vào dòng nào thì chọn đúng dòng đó, để "Thêm dòng"/"Xóa dòng" tác động đúng chỗ.
+    private static void OnPreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not DataGrid grid) return;
+
+        var element = e.OriginalSource as DependencyObject;
+        while (element is not null and not DataGridCell)
+        {
+            element = element is Visual
+                ? VisualTreeHelper.GetParent(element)
+                : LogicalTreeHelper.GetParent(element);
+        }
+
+        if (element is not DataGridCell cell) return;
+
+        grid.SelectedItem = cell.DataContext;
+        grid.CurrentCell = new DataGridCellInfo(cell);
     }
 
     private static void RemoveLine(DataGrid grid)

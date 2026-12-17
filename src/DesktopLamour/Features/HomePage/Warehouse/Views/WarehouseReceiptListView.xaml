@@ -47,7 +47,7 @@
                                     Command="{Binding OpenFormCommand}"
                                     Margin="0,0,16,0"/>
 
-                <controls:AppTextField Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                <controls:AppTextField Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                                        Placeholder="🔍 Tìm kiếm phiếu nhập kho..."
                                        Width="320" Height="36"/>
             </StackPanel>

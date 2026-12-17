@@ -480,7 +480,7 @@
                                         <TextBlock Text="Số chứng từ" FontWeight="SemiBold" FontSize="12"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
                                         <controls:AppTextField Placeholder="Lọc..." HorizontalAlignment="Stretch"
-                                                                Text="{Binding DataContext.FilterDocumentNumber, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
+                                                                Text="{Binding DataContext.FilterDocumentNumber, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                                                                 FontWeight="SemiBold" FontSize="12" Height="22" Margin="0,4,0,2"/>
                                     </StackPanel>
                                 </Border>
@@ -502,7 +502,7 @@
                                         <TextBlock Text="Diễn giải" FontWeight="SemiBold" FontSize="12"
                                                    HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0"/>
                                         <controls:AppTextField Placeholder="Lọc..." HorizontalAlignment="Stretch"
-                                                                Text="{Binding DataContext.FilterDescription, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
+                                                                Text="{Binding DataContext.FilterDescription, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                                                                 FontWeight="SemiBold" FontSize="12" Height="22" Margin="0,4,0,2"/>
                                     </StackPanel>
                                 </Border>
@@ -539,7 +539,7 @@
                                                 </ComboBox.ItemTemplate>
                                             </ComboBox>
                                             <controls:AppTextField Grid.Column="1" Placeholder="Giá trị" TextAlignment="Right" HorizontalAlignment="Stretch"
-                                                                    Text="{Binding DataContext.AmountFilter.ValueText, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
+                                                                    Text="{Binding DataContext.AmountFilter.ValueText, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                                                                     FontWeight="SemiBold" FontSize="12" Height="22"/>
                                         </Grid>
                                     </StackPanel>
@@ -560,7 +560,7 @@
                                         <TextBlock Text="Đối tượng" FontWeight="SemiBold" FontSize="12"
                                                    HorizontalAlignment="Left" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                         <controls:AppTextField Placeholder="Lọc..." HorizontalAlignment="Stretch"
-                                                                Text="{Binding DataContext.FilterPersonName, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
+                                                                Text="{Binding DataContext.FilterPersonName, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                                                                 FontWeight="SemiBold" FontSize="12" Height="22" Margin="0,4,0,2"/>
                                     </StackPanel>
                                 </Border>
@@ -581,7 +581,7 @@
                                         <TextBlock Text="Lý do thu/chi" FontWeight="SemiBold" FontSize="12"
                                                    HorizontalAlignment="Left" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                         <controls:AppTextField Placeholder="Lọc..." HorizontalAlignment="Stretch"
-                                                                Text="{Binding DataContext.FilterPaymentReason, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
+                                                                Text="{Binding DataContext.FilterPaymentReason, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                                                                 FontWeight="SemiBold" FontSize="12" Height="22" Margin="0,4,0,2"/>
                                     </StackPanel>
                                 </Border>
@@ -618,7 +618,7 @@
                                         <TextBlock Text="Loại chứng từ" FontWeight="SemiBold" FontSize="12"
                                                    HorizontalAlignment="Left" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                         <controls:AppTextField Placeholder="Lọc..." HorizontalAlignment="Stretch"
-                                                                Text="{Binding DataContext.FilterDocumentType, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged}"
+                                                                Text="{Binding DataContext.FilterDocumentType, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                                                                 FontWeight="SemiBold" FontSize="12" Height="22" Margin="0,4,0,2"/>
                                     </StackPanel>
                                 </Border>

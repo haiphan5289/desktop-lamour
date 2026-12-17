@@ -219,6 +219,10 @@ public partial class SalesOrderPrintWindow : Window
         var rowGroup = new TableRowGroup();
         rowGroup.Rows.Add(HeaderRow("STT", "TÊN SẢN PHẨM", "SL", "ĐƠN GIÁ", "CK (%)", "THÀNH TIỀN"));
 
+        // 2026-12-15 (khớp MISA): đơn CHỈ có hàng khuyến mại thì ghi chú in 1 lần ở dòng cuối; đơn vừa
+        // khuyến mại vừa có tiền thì ghi chú đi kèm từng dòng khuyến mại để phân biệt.
+        var isPromotionOnly = order.Lines.Count > 0 && order.Lines.All(l => l.IsPromotion);
+
         int stt = 1;
         foreach (var line in order.Lines)
         {
@@ -227,7 +231,7 @@ public partial class SalesOrderPrintWindow : Window
             {
                 rowGroup.Rows.Add(DataRow(
                     FormatStt(stt++),
-                    $"{line.ProductName} (Hàng khuyến mãi không thu tiền)",
+                    isPromotionOnly ? line.ProductName : $"{line.ProductName} {PromotionNote}",
                     line.Quantity.ToString(),
                     "", "", ""));
                 continue;
@@ -261,10 +265,13 @@ public partial class SalesOrderPrintWindow : Window
                 line.ProductName,
                 line.Quantity.ToString(),
                 line.IsDepositProduct ? "" : FormatMoney(line.UnitPrice),
-                // "35%", "40%" — không in ",00"; giữ phần lẻ nếu có (vd "37,5%").
-                line.IsDepositProduct ? "" : $"{line.DiscountRate.ToString("0.##", CultureInfo.GetCultureInfo("vi-VN"))}%",
+                // "35%", "40%" — không in ",00"; giữ phần lẻ nếu có (vd "37,5%"). CK 0% thì để trống.
+                line.IsDepositProduct || line.DiscountRate == 0m ? "" : $"{line.DiscountRate.ToString("0.##", CultureInfo.GetCultureInfo("vi-VN"))}%",
                 FormatMoney(line.Amount)));
         }
+
+        if (isPromotionOnly)
+            rowGroup.Rows.Add(DataRow("", PromotionNote, "", "", "", ""));
 
         // 3 dòng tổng + Ghi chú đơn hàng — thêm làm các hàng cuối của CÙNG bảng sản phẩm (ColumnSpan)
         // thay vì Table riêng, để mép các hàng liền nhau, không có khoảng cách/border đôi.
@@ -283,14 +290,14 @@ public partial class SalesOrderPrintWindow : Window
 
         // 2026-12-13 (theo mẫu hoá đơn GTGT người dùng gửi): Cộng tiền hàng / Thuế suất + Tiền thuế /
         // Tổng cộng tiền thanh toán.
-        rowGroup.Rows.Add(TotalRow("Cộng tiền hàng", "Total amount", order.TotalAmount));
+        rowGroup.Rows.Add(TotalRow("Cộng tiền hàng", order.TotalAmount));
         rowGroup.Rows.Add(TaxRow(taxRates, order.TotalTaxAmount));
-        rowGroup.Rows.Add(TotalRow("Tổng cộng tiền thanh toán", "Total payment", netGrandTotal));
+        rowGroup.Rows.Add(TotalRow("Tổng cộng tiền thanh toán", netGrandTotal));
 
         // Ghi chú đơn hàng — always rendered as a bordered row, empty or not.
-        // 2026-09-13: bỏ in đậm nhãn "GHI CHÚ ĐƠN HÀNG" theo yêu cầu.
+        // 2026-12-14: in đậm lại nhãn "GHI CHÚ ĐƠN HÀNG" theo yêu cầu.
         var notePara = new Paragraph { Margin = new Thickness(0) };
-        notePara.Inlines.Add(new Run("GHI CHÚ ĐƠN HÀNG: "));
+        notePara.Inlines.Add(new Bold(new Run("GHI CHÚ ĐƠN HÀNG: ")));
         notePara.Inlines.Add(new Run(order.Notes ?? string.Empty));
         var noteRow = new TableRow();
         noteRow.Cells.Add(new TableCell(notePara)
@@ -309,15 +316,15 @@ public partial class SalesOrderPrintWindow : Window
         {
             TextAlignment = TextAlignment.Right,
             FontSize      = 14,
-            Margin        = new Thickness(0, 10, 0, 24),
+            Margin        = new Thickness(0, 10, 0, 0),
         });
 
-        var signTable = new Table { CellSpacing = 0 };
+        var signTable = new Table { CellSpacing = 0, Margin = new Thickness(0) };
         for (int i = 0; i < 4; i++) signTable.Columns.Add(new TableColumn());
         var signRow = new TableRow();
         foreach (var label in new[] { "Thủ kho", "Người nhận hàng", "Nhân viên giao hàng", "Người viết hóa đơn" })
         {
-            signRow.Cells.Add(new TableCell(new Paragraph(new Bold(new Run(label))) { TextAlignment = TextAlignment.Center, FontSize = 14 })
+            signRow.Cells.Add(new TableCell(new Paragraph(new Bold(new Run(label))) { TextAlignment = TextAlignment.Center, FontSize = 14, Margin = new Thickness(0) })
             {
                 // Extra bottom padding leaves blank space below the label for an actual signature.
                 Padding = new Thickness(3, 3, 3, 48),
@@ -335,22 +342,20 @@ public partial class SalesOrderPrintWindow : Window
         // hình ở cuối, cao bằng phần còn thiếu để bù đủ 1 trang — chỉ là ước lượng gần đúng
         // (Block/TableCell không expose được chiều cao đã render thật), không ảnh hưởng gì tới
         // hóa đơn đã dài hơn 1 trang (kẹp về 0, không âm).
-        var estimatedContentHeight = EstimateContentHeight(order.Lines.Count);
+        var estimatedContentHeight = EstimateContentHeight(order.Lines.Count + (isPromotionOnly ? 1 : 0));
         var spacerHeight = Math.Max(0, A5PageHeight - estimatedContentHeight);
         content.Blocks.Add(new BlockUIContainer(new Border { MinHeight = spacerHeight }));
 
         return doc;
     }
 
-    private const double TotalLabelFontSize   = 12;
-    private const double TotalEnglishFontSize = 10;
-    private const double TotalValueFontSize   = 14;
+    private const double TotalLabelFontSize = 12;
+    private const double TotalValueFontSize = 14;
 
-    private static Paragraph TotalLabel(string vietnamese, string english, TextAlignment alignment)
+    private static Paragraph TotalLabel(string label, TextAlignment alignment)
     {
         var para = new Paragraph { TextAlignment = alignment, FontSize = TotalLabelFontSize, Margin = new Thickness(0) };
-        para.Inlines.Add(new Bold(new Run(vietnamese + " ")));
-        para.Inlines.Add(new Italic(new Run($"({english}):")) { FontSize = TotalEnglishFontSize });
+        para.Inlines.Add(new Bold(new Run($"{label}:")));
         return para;
     }
 
@@ -371,10 +376,10 @@ public partial class SalesOrderPrintWindow : Window
         },
         1, new Thickness(0.5));
 
-    private static TableRow TotalRow(string vietnamese, string english, decimal value)
+    private static TableRow TotalRow(string label, decimal value)
     {
         var row = new TableRow();
-        row.Cells.Add(BorderedCell(TotalLabel(vietnamese, english, TextAlignment.Right),
+        row.Cells.Add(BorderedCell(TotalLabel(label, TextAlignment.Right),
             ProductTableColumnWidths.Length - 1, new Thickness(0.5)));
         row.Cells.Add(TotalValueCell(value));
         return row;
@@ -384,7 +389,7 @@ public partial class SalesOrderPrintWindow : Window
     private static TableRow TaxRow(string taxRates, decimal taxAmount)
     {
         const int rateColumnSpan = 2;
-        var ratePara = TotalLabel("Thuế suất GTGT", "VAT rate", TextAlignment.Left);
+        var ratePara = TotalLabel("Thuế suất GTGT", TextAlignment.Left);
         // Đường chấm dưới số thuế suất như mẫu MISA; NBSP hai bên để đường chấm dài hơn con số.
         ratePara.Inlines.Add(new Run(" "));
         ratePara.Inlines.Add(new Run($"\u00a0\u00a0\u00a0{taxRates}\u00a0\u00a0\u00a0")
@@ -401,7 +406,7 @@ public partial class SalesOrderPrintWindow : Window
 
         var row = new TableRow();
         row.Cells.Add(BorderedCell(ratePara, rateColumnSpan, new Thickness(0.5, 0.5, 0, 0.5)));
-        row.Cells.Add(BorderedCell(TotalLabel("Tiền thuế GTGT", "VAT Amount", TextAlignment.Right),
+        row.Cells.Add(BorderedCell(TotalLabel("Tiền thuế GTGT", TextAlignment.Right),
             ProductTableColumnWidths.Length - 1 - rateColumnSpan, new Thickness(0, 0.5, 0.5, 0.5)));
         row.Cells.Add(TotalValueCell(taxAmount));
         return row;
@@ -409,10 +414,12 @@ public partial class SalesOrderPrintWindow : Window
 
     private const int AmountColumnIndex = 5;
 
+    private const string PromotionNote = "(Hàng khuyến mại không thu tiền)";
+
     private static string FormatStt(int stt) => stt.ToString("00");
 
-    // Cột "TÊN SẢN PHẨM" luôn ở index 1 trong mọi hàng của bảng sản phẩm — căn trái (chuẩn hóa
-    // đơn thông dụng), các cột còn lại (số lượng/tiền/%) căn giữa.
+    // Cột "TÊN SẢN PHẨM" luôn ở index 1 trong mọi hàng của bảng sản phẩm — tên hàng căn trái
+    // (riêng nhãn cột ở header căn giữa), các cột còn lại (số lượng/tiền/%) căn giữa.
     private const int ProductNameColumnIndex = 1;
 
     // Header dùng font nhỏ hơn data (11 thay vì 13 kế thừa từ FlowDocument) — nhãn cột in đậm
@@ -425,8 +432,7 @@ public partial class SalesOrderPrintWindow : Window
         var row = new TableRow { Background = Brushes.WhiteSmoke };
         for (var i = 0; i < headers.Length; i++)
         {
-            var alignment = i == ProductNameColumnIndex ? TextAlignment.Left : TextAlignment.Center;
-            var cell = new TableCell(new Paragraph(new Bold(new Run(headers[i]))) { TextAlignment = alignment, FontSize = HeaderFontSize })
+            var cell = new TableCell(new Paragraph(new Bold(new Run(headers[i]))) { TextAlignment = TextAlignment.Center, FontSize = HeaderFontSize })
             {
                 // Padding ngang giảm còn 2 (trước 4) để bù chỗ cho font size lớn hơn (11 → 12) trong
                 // các cột hẹp cố định (CK/ĐƠN GIÁ/THÀNH TIỀN/TỔNG CỘNG) mà không phải nới thêm bề rộng
@@ -450,13 +456,15 @@ public partial class SalesOrderPrintWindow : Window
         var row = new TableRow();
         for (var i = 0; i < values.Length; i++)
         {
-            var alignment = i == ProductNameColumnIndex ? TextAlignment.Left : TextAlignment.Center;
+            var isMoneyColumn = i == AmountColumnIndex;
+            var alignment = i == ProductNameColumnIndex ? TextAlignment.Left
+                : isMoneyColumn ? TextAlignment.Right : TextAlignment.Center;
             var isNarrowColumn = i == DiscountRateColumnIndex;
             var para = new Paragraph(new Run(values[i])) { TextAlignment = alignment };
             if (isNarrowColumn) para.FontSize = NarrowColumnFontSize;
             var cell = new TableCell(para)
             {
-                Padding         = new Thickness(1, 6, 1, 6),
+                Padding         = new Thickness(1, 6, isMoneyColumn ? 3 : 1, 6),
                 BorderBrush     = Brushes.Black,
                 BorderThickness = new Thickness(0.5),
             };
@@ -474,11 +482,12 @@ public partial class SalesOrderPrintWindow : Window
         for (var i = 0; i < values.Length; i++)
         {
             var isMoneyColumn = i == AmountColumnIndex; // Thành tiền / Tổng cộng
-            var alignment = i == ProductNameColumnIndex ? TextAlignment.Left : TextAlignment.Center;
+            var alignment = i == ProductNameColumnIndex ? TextAlignment.Left
+                : isMoneyColumn ? TextAlignment.Right : TextAlignment.Center;
             var run = new Run(values[i]) { Foreground = isMoneyColumn ? Brushes.Red : Brushes.Black };
             var cell = new TableCell(new Paragraph(run) { TextAlignment = alignment })
             {
-                Padding         = new Thickness(4, 6, 4, 6),
+                Padding         = new Thickness(4, 6, isMoneyColumn ? 3 : 4, 6),
                 BorderBrush     = Brushes.Black,
                 BorderThickness = new Thickness(0.5),
             };
@@ -504,7 +513,7 @@ public partial class SalesOrderPrintWindow : Window
         const double perProductRow   = 40;  // xấp xỉ, dài hơn nếu tên sản phẩm wrap 2 dòng
         const double totalsRow       = 96;  // 3 dòng tổng
         const double notesRow        = 38;
-        const double dateAndSignature = 114; // dòng Ngày... + khoảng trống chữ ký có chủ đích
+        const double dateAndSignature = 90;  // dòng Ngày... + khoảng trống chữ ký có chủ đích
         const double framePadding    = 28;  // Padding(14) x2 của outer frame
         const double pagePadding     = 32;  // PagePadding(16) x2
 

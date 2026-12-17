@@ -82,7 +82,7 @@
                 </ComboBox>
                 <controls:AppTextField Grid.Column="1" Placeholder="Giá trị" TextAlignment="Right"
                                        Style="{StaticResource FilterField}"
-                                       Text="{Binding ValueText, UpdateSourceTrigger=PropertyChanged}"/>
+                                       Text="{Binding ValueText, UpdateSourceTrigger=PropertyChanged, Delay=250}"/>
             </Grid>
         </DataTemplate>
     </UserControl.Resources>
@@ -257,7 +257,7 @@
                                     <ColumnDefinition Width="16"/>
                                 </Grid.ColumnDefinitions>
                                 <controls:AppTextField Grid.Column="0" Placeholder="Lọc..." Style="{StaticResource FilterField}"
-                                                       Text="{Binding FilterCode, UpdateSourceTrigger=PropertyChanged}"/>
+                                                       Text="{Binding FilterCode, UpdateSourceTrigger=PropertyChanged, Delay=250}"/>
                                 <controls:ValueListFilterButton Grid.Column="1" Filter="{Binding CodeValueFilter}"/>
                             </Grid>
                         </Border>
@@ -268,7 +268,7 @@
                                     <ColumnDefinition Width="16"/>
                                 </Grid.ColumnDefinitions>
                                 <controls:AppTextField Grid.Column="0" Placeholder="Lọc..." Style="{StaticResource FilterField}"
-                                                       Text="{Binding FilterName, UpdateSourceTrigger=PropertyChanged}"/>
+                                                       Text="{Binding FilterName, UpdateSourceTrigger=PropertyChanged, Delay=250}"/>
                                 <controls:ValueListFilterButton Grid.Column="1" Filter="{Binding NameValueFilter}"/>
                             </Grid>
                         </Border>
@@ -279,7 +279,7 @@
                                     <ColumnDefinition Width="16"/>
                                 </Grid.ColumnDefinitions>
                                 <controls:AppTextField Grid.Column="0" Placeholder="Lọc..." Style="{StaticResource FilterField}"
-                                                       Text="{Binding FilterUnit, UpdateSourceTrigger=PropertyChanged}"/>
+                                                       Text="{Binding FilterUnit, UpdateSourceTrigger=PropertyChanged, Delay=250}"/>
                                 <controls:ValueListFilterButton Grid.Column="1" Filter="{Binding UnitValueFilter}"/>
                             </Grid>
                         </Border>

@@ -421,3 +421,17 @@ Màn Tổng hợp tồn kho → nút **📥 Nhập tồn kho...** → `ImportOpe
 - Chọn file Excel "Tổng hợp tồn kho" của MISA + ngày chốt → **Xem trước** (không ghi gì) → **Nhập tồn kho**.
 - Nút nhập chỉ bật khi bản xem trước không có lỗi và có dòng cần nhập; đổi file/ngày phải xem lại.
 - Gọi `POST /api/v1/warehouse-receipts/import-opening-stock` (`IWarehouseReceiptService.ImportOpeningStockAsync`) — cần API bản mới.
+
+## Update — 2026-12-15: nhập tồn kho lấy đúng theo file Excel
+
+Trước đây mã nào đang tồn **nhiều hơn** file chỉ bị cảnh báo "không tự giảm", nên tồn không khớp file. Giờ mọi dòng đều được đưa về đúng số lượng trong file:
+
+- Cột "Cần nhập" đổi thành **"Chênh lệch"** (= Trong file − Đang có; âm là sẽ giảm).
+- Hộp xác nhận ghi rõ số dòng nhập thêm và số dòng giảm bớt; tóm tắt hiện "cần điều chỉnh N dòng".
+- Không còn cảnh báo "không tự giảm".
+
+## Fix — 2026-12-17: ô lọc bị nhảy chữ khi gõ tiếng Việt
+
+Unikey gõ bằng cách tự gửi backspace rồi gõ lại. Ô lọc bind `UpdateSourceTrigger=PropertyChanged` không có `Delay` sẽ lọc lại cả bảng sau từng ký tự trung gian, chặn UI thread giữa chừng → chữ và con trỏ nhảy. Đã thêm `Delay=250` cho mọi ô lọc/tìm kiếm live trong app.
+
+**Quy tắc:** ô lọc hoặc ô tìm kiếm mới luôn dùng `UpdateSourceTrigger=PropertyChanged, Delay=250` (hoặc debounce trong ViewModel bằng `DebounceDispatcher` như `SalesOrderListViewModel`).

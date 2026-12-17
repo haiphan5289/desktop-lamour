@@ -613,7 +613,9 @@ public partial class SalesOrderViewModel : ViewModelBase
                 && e.PropertyName is nameof(SalesOrderLineItem.Amount)
                                   or nameof(SalesOrderLineItem.DisplayAmount)
                                   or nameof(SalesOrderLineItem.TaxAmount)
-                                  or nameof(SalesOrderLineItem.IsNegativeAmount);
+                                  or nameof(SalesOrderLineItem.IsNegativeAmount)
+                                  // Bật lên ngay ở phím đầu tiên — thiếu nó thì footer tính với -1.
+                                  or nameof(SalesOrderLineItem.IsAmountManual);
             if (!deferDepositTotals)
                 OnLinesOrTotalsChanged();
 

@@ -64,8 +64,10 @@ public partial class ImportOpeningStockViewModel : ObservableObject
     private async Task ImportAsync(CancellationToken ct = default)
     {
         var confirm = System.Windows.MessageBox.Show(
-            $"Nhập thêm tồn cho {Rows.Count(r => r.DeltaQty > 0)} dòng, ngày {CutoffDate:dd/MM/yyyy}?\n" +
-            "Phần mềm sẽ tạo phiếu nhập kho và ghi sổ luôn.",
+            $"Đưa tồn về đúng số trong file ngày {CutoffDate:dd/MM/yyyy}:\n" +
+            $"- Nhập thêm {Rows.Count(r => r.DeltaQty > 0)} dòng\n" +
+            $"- Giảm bớt {Rows.Count(r => r.DeltaQty < 0)} dòng\n" +
+            "Phần mềm sẽ tạo phiếu nhập kho (và phiếu điều chỉnh giảm) rồi ghi sổ luôn.",
             "Xác nhận nhập tồn kho",
             System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
         if (confirm != System.Windows.MessageBoxResult.Yes) return;
@@ -91,21 +93,21 @@ public partial class ImportOpeningStockViewModel : ObservableObject
             Messages = string.Join(Environment.NewLine,
                 result.Errors.Select(e => "❌ " + e).Concat(result.Warnings.Select(w => "⚠️ " + w)));
 
-            var toImport = result.Rows.Count(r => r.DeltaQty > 0);
+            var toImport = result.Rows.Count(r => r.DeltaQty != 0);
             if (result.Applied)
             {
                 HasImported = true;
                 CanImport   = false;
                 Summary     = result.ReceiptNumbers.Count > 0
                     ? $"Đã nhập xong. Phiếu nhập: {string.Join(", ", result.ReceiptNumbers)}."
-                    : "Tồn kho đã khớp file, không cần nhập thêm.";
+                    : "Tồn kho đã khớp file, không cần điều chỉnh.";
             }
             else
             {
                 CanImport = result.Errors.Count == 0 && toImport > 0;
                 Summary   = result.Errors.Count > 0
                     ? $"Có {result.Errors.Count} lỗi, sửa xong mới nhập được."
-                    : $"{result.Rows.Count} dòng, cần nhập thêm {toImport} dòng.";
+                    : $"{result.Rows.Count} dòng, cần điều chỉnh {toImport} dòng.";
             }
         }
         catch (OperationCanceledException) { }

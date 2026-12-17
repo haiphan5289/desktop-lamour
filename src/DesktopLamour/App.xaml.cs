@@ -92,6 +92,8 @@ public partial class App : Application
         // 401 chung cho MỌI HttpClient (typed client của mọi module) — xem UnauthorizedResponseHandler.
         services.AddTransient<UnauthorizedResponseHandler>();
         services.ConfigureHttpClientDefaults(b => b.AddHttpMessageHandler<UnauthorizedResponseHandler>());
+        services.AddTransient<StockChangeCacheInvalidationHandler>();
+        services.ConfigureHttpClientDefaults(b => b.AddHttpMessageHandler<StockChangeCacheInvalidationHandler>());
 
         // Windows
         services.AddTransient<MainWindow.MainWindow>();

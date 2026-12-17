@@ -44,7 +44,7 @@
                 <DataGridTextColumn Header="Tên hàng" Binding="{Binding ProductName}"   Width="280"/>
                 <DataGridTextColumn Header="Đang có"  Binding="{Binding CurrentQty, StringFormat=N0, ConverterCulture=vi-VN}" Width="100"/>
                 <DataGridTextColumn Header="Trong file" Binding="{Binding FileQty, StringFormat=N0, ConverterCulture=vi-VN}" Width="100"/>
-                <DataGridTextColumn Header="Cần nhập" Binding="{Binding DeltaQty, StringFormat=N0, ConverterCulture=vi-VN}" Width="100"/>
+                <DataGridTextColumn Header="Chênh lệch" Binding="{Binding DeltaQty, StringFormat=N0, ConverterCulture=vi-VN}" Width="100"/>
             </DataGrid.Columns>
         </DataGrid>
 

@@ -51,7 +51,7 @@
                                            Placeholder="Tìm kiếm..."
                                            Height="24" FontSize="12"
                                            Margin="0,0,0,6"
-                                           Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
+                                           Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}"/>
 
                     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal"
                                 HorizontalAlignment="Right" Margin="0,6,0,0">
