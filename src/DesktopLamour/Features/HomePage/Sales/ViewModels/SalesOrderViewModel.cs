@@ -239,6 +239,7 @@ public partial class SalesOrderViewModel : ViewModelBase
     [ObservableProperty] private decimal _totalTaxAmount; // Tổng tiền thuế
     [ObservableProperty] private decimal _grandTotal;     // TotalPayment + TotalTaxAmount
     [ObservableProperty] private string  _lineSummary = "Số dòng = 0";
+    [ObservableProperty] private int     _totalQuantity;
 
     // ── Data ──────────────────────────────────────────────────────────────
     [ObservableProperty] private SalesOrderResponseDto? _currentOrder;
@@ -786,6 +787,7 @@ public partial class SalesOrderViewModel : ViewModelBase
         TotalTaxAmount = Lines.Sum(l => l.TaxAmount);
         GrandTotal     = TotalPayment + TotalTaxAmount;
         LineSummary    = $"Số dòng = {Lines.Count(l => l.ProductId > 0)}";
+        TotalQuantity  = Lines.Where(l => !l.IsAmountManual).Sum(l => l.Quantity);
     }
 
     // null = không override, hiển thị/in luôn theo Customer.Name thật (tự đổi theo nếu khách hàng
@@ -968,7 +970,12 @@ public partial class SalesOrderViewModel : ViewModelBase
             GrandTotal     = GrandTotal,
             CreatedAt      = CurrentOrder?.CreatedAt ?? DateTime.UtcNow,
             Status         = CurrentOrder?.Status ?? 0,
-            Lines          = Lines.Where(l => l.ProductId > 0).Select(ToLineDto).ToList(),
+            Lines          = Lines.Where(l => l.ProductId > 0).Select(l =>
+            {
+                var dto = ToLineDto(l);
+                dto.ProductName = l.DisplayProductName; // tên in tuỳ chỉnh (chỉ preview, không lưu BE)
+                return dto;
+            }).ToList(),
         };
     }
 }

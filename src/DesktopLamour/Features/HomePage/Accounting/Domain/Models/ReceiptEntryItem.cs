@@ -15,6 +15,7 @@ public class ReceiptEntryItem : INotifyPropertyChanged
     private string? _subjectName;
     private string? _bankAccount;
     private int?     _salesOrderId;
+    private string?  _salesOrderDocumentNumber;
 
     public string Description
     {
@@ -66,6 +67,13 @@ public class ReceiptEntryItem : INotifyPropertyChanged
     {
         get => _salesOrderId;
         set { _salesOrderId = value; OnPropertyChanged(); }
+    }
+
+    // Số chứng từ (BH#####) của SalesOrderId — chỉ để hiện link "Tham chiếu", không gửi lên BE.
+    public string? SalesOrderDocumentNumber
+    {
+        get => _salesOrderDocumentNumber;
+        set { _salesOrderDocumentNumber = value; OnPropertyChanged(); }
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

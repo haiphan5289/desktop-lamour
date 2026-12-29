@@ -1,6 +1,7 @@
 <UserControl x:Class="DesktopLamour.Features.HomePage.Warehouse.Views.TongHopTonKhoView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:DesktopLamour.Shared.Helpers"
              xmlns:controls="clr-namespace:DesktopLamour.Shared.Controls"
              xmlns:models="clr-namespace:DesktopLamour.Shared.Models"
              Background="{StaticResource AppColor.BackgroundSecondary}">
@@ -183,6 +184,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
                 <!-- Tiêu đề bảng tự vẽ: 3 hàng (nhóm 24 / tiêu đề cột 26 / ô lọc). Độ rộng 11 cột PHẢI khớp
@@ -411,6 +413,63 @@
                         <DataGridTextColumn Binding="{Binding ClosingValue, Converter={StaticResource MoneyConverter}}" Width="110" ElementStyle="{StaticResource CellNumber}"/>
                     </DataGrid.Columns>
                 </DataGrid>
+
+                <!-- 2026-12-29: dòng tổng kẻ ô theo cột như "Chứng từ bán hàng" — cuộn ngang/đổi độ rộng theo lưới
+                     (Shared/Helpers/DataGridFooterSync, gắn ở code-behind). ColumnDefinitions cùng thứ tự với cột lưới. -->
+                <Border Grid.Row="2"
+                        Background="{StaticResource AppColor.BackgroundSecondary}"
+                        BorderBrush="{StaticResource GroupBorderBrush}"
+                        BorderThickness="1,0,0,1">
+                    <ScrollViewer x:Name="FooterScroll"
+                                  HorizontalScrollBarVisibility="Hidden"
+                                  VerticalScrollBarVisibility="Disabled"
+                                  Focusable="False">
+                    <!-- Lề phải 40 > thanh cuộn dọc của lưới, để footer cuộn được tới cuối như lưới. -->
+                    <Grid Margin="0,0,40,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="110"/>  <!-- Mã hàng -->
+                            <ColumnDefinition Width="200"/>  <!-- Tên hàng -->
+                            <ColumnDefinition Width="70"/>  <!-- ĐVT -->
+                            <ColumnDefinition Width="100"/>  <!-- Đầu kỳ SL -->
+                            <ColumnDefinition Width="110"/>  <!-- Đầu kỳ GT -->
+                            <ColumnDefinition Width="90"/>  <!-- Nhập SL -->
+                            <ColumnDefinition Width="110"/>  <!-- Nhập GT -->
+                            <ColumnDefinition Width="90"/>  <!-- Xuất SL -->
+                            <ColumnDefinition Width="110"/>  <!-- Xuất GT -->
+                            <ColumnDefinition Width="100"/>  <!-- Cuối kỳ SL -->
+                            <ColumnDefinition Width="110"/>  <!-- Cuối kỳ GT -->
+                        </Grid.ColumnDefinitions>
+                        <controls:AppLabel Grid.Column="0" Grid.ColumnSpan="3"
+                                           Text="{Binding RowCount, StringFormat='Số dòng = {0}'}"
+                                           Style="{StaticResource AppTypography.LabelSection}"
+                                           VerticalAlignment="Center" Padding="6,10"/>
+                        <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="3"
+                                   Text="{Binding TotalOpeningQty, Converter={StaticResource MoneyConverter}}"
+                                   FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center" Padding="6,10"/>
+                        <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="4"
+                                   Text="{Binding TotalOpeningValue, Converter={StaticResource MoneyConverter}}"
+                                   FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center" Padding="6,10"/>
+                        <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="5"
+                                   Text="{Binding TotalImportQty, Converter={StaticResource MoneyConverter}}"
+                                   FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center" Padding="6,10"/>
+                        <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="6"
+                                   Text="{Binding TotalImportValue, Converter={StaticResource MoneyConverter}}"
+                                   FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center" Padding="6,10"/>
+                        <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="7"
+                                   Text="{Binding TotalExportQty, Converter={StaticResource MoneyConverter}}"
+                                   FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center" Padding="6,10"/>
+                        <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="8"
+                                   Text="{Binding TotalExportValue, Converter={StaticResource MoneyConverter}}"
+                                   FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center" Padding="6,10"/>
+                        <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="9"
+                                   Text="{Binding TotalClosingQty, Converter={StaticResource MoneyConverter}}"
+                                   FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center" Padding="6,10"/>
+                        <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="10"
+                                   Text="{Binding TotalClosingValue, Converter={StaticResource MoneyConverter}}"
+                                   FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center" Padding="6,10"/>
+                    </Grid>
+                    </ScrollViewer>
+                </Border>
             </Grid>
 
             <!-- Empty state -->
@@ -427,28 +486,6 @@
 
         </Grid>
 
-        <!-- Chân bảng: "Số dòng = N" + tổng số lượng (chỉ cộng các mặt hàng đang hiển thị, không cộng dòng tổng nhóm kho) -->
-        <Border Grid.Row="3"
-                Margin="24,0,24,24"
-                Padding="12,8"
-                Background="{StaticResource AppColor.BackgroundPrimary}"
-                BorderBrush="{StaticResource AppColor.BorderThin}"
-                BorderThickness="1"
-                CornerRadius="6"
-                Visibility="{Binding HasItems, Converter={StaticResource BoolToVisibilityConverter}}">
-            <StackPanel Orientation="Horizontal">
-                <controls:AppLabel Text="Số dòng =" Style="{StaticResource AppTypography.LabelSection}" Margin="0,0,6,0"/>
-                <controls:AppLabel Text="{Binding RowCount}" Style="{StaticResource AppTypography.LabelSection}" Margin="0,0,32,0"/>
-                <controls:AppLabel Text="Đầu kỳ:" Style="{StaticResource AppTypography.BodyCaption}" Margin="0,0,6,0"/>
-                <controls:AppLabel Text="{Binding TotalOpeningQty, StringFormat=N0, ConverterCulture=vi-VN}" Style="{StaticResource AppTypography.LabelSection}" Margin="0,0,24,0"/>
-                <controls:AppLabel Text="Nhập kho:" Style="{StaticResource AppTypography.BodyCaption}" Margin="0,0,6,0"/>
-                <controls:AppLabel Text="{Binding TotalImportQty, StringFormat=N0, ConverterCulture=vi-VN}" Style="{StaticResource AppTypography.LabelSection}" Margin="0,0,24,0"/>
-                <controls:AppLabel Text="Xuất kho:" Style="{StaticResource AppTypography.BodyCaption}" Margin="0,0,6,0"/>
-                <controls:AppLabel Text="{Binding TotalExportQty, StringFormat=N0, ConverterCulture=vi-VN}" Style="{StaticResource AppTypography.LabelSection}" Margin="0,0,24,0"/>
-                <controls:AppLabel Text="Cuối kỳ:" Style="{StaticResource AppTypography.BodyCaption}" Margin="0,0,6,0"/>
-                <controls:AppLabel Text="{Binding TotalClosingQty, StringFormat=N0, ConverterCulture=vi-VN}" Style="{StaticResource AppTypography.LabelSection}"/>
-            </StackPanel>
-        </Border>
     </Grid>
 
 </UserControl>

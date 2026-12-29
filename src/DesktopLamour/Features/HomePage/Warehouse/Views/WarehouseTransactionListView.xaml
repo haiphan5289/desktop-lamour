@@ -1,6 +1,7 @@
 <UserControl x:Class="DesktopLamour.Features.HomePage.Warehouse.Views.WarehouseTransactionListView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:DesktopLamour.Shared.Helpers"
              xmlns:controls="clr-namespace:DesktopLamour.Shared.Controls"
              xmlns:models="clr-namespace:DesktopLamour.Shared.Models"
              xmlns:local="clr-namespace:DesktopLamour.Features.HomePage.Warehouse.ViewModels"
@@ -646,22 +647,41 @@
                                    HorizontalAlignment="Center"/>
             </StackPanel>
 
-            <!-- Footer — "Số dòng = N" + Tổng tiền (khớp dòng tổng lưới MISA), tính trên các dòng đang hiển thị sau lọc. -->
-            <StackPanel Grid.Row="1"
-                        Orientation="Horizontal"
-                        Margin="4,8,0,0"
-                        Visibility="{Binding HasItems, Converter={StaticResource BoolToVisibilityConverter}}">
-                <controls:AppLabel Text="{Binding RowCountText}"
-                                   Style="{StaticResource AppTypography.BodyCaption}"
-                                   Foreground="{StaticResource AppColor.TextSecondary}"/>
-                <controls:AppLabel Text="Tổng tiền:"
-                                   Style="{StaticResource AppTypography.BodyCaption}"
-                                   Foreground="{StaticResource AppColor.TextSecondary}"
-                                   Margin="32,0,6,0"/>
-                <controls:AppLabel Text="{Binding TotalAmountText}"
-                                   Style="{StaticResource AppTypography.BodyCaption}"
-                                   FontWeight="SemiBold"/>
-            </StackPanel>
+            <!-- 2026-12-29: dòng tổng kẻ ô theo cột như "Chứng từ bán hàng" — cuộn ngang/đổi độ rộng theo lưới
+                 (Shared/Helpers/DataGridFooterSync, gắn ở code-behind). ColumnDefinitions cùng thứ tự với cột lưới. -->
+            <Border Grid.Row="1"
+                    Background="{StaticResource AppColor.BackgroundSecondary}"
+                    BorderBrush="{StaticResource AppColor.BorderThin}"
+                    BorderThickness="1,0,1,1"
+                    Visibility="{Binding HasItems, Converter={StaticResource BoolToVisibilityConverter}}">
+                <ScrollViewer x:Name="FooterScroll"
+                              HorizontalScrollBarVisibility="Hidden"
+                              VerticalScrollBarVisibility="Disabled"
+                              Focusable="False">
+                <!-- Lề phải 40 > thanh cuộn dọc của lưới, để footer cuộn được tới cuối như lưới. -->
+                <Grid Margin="0,0,40,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="110"/>  <!-- Ngày hạch toán -->
+                        <ColumnDefinition Width="110"/>  <!-- Ngày chứng từ -->
+                        <ColumnDefinition Width="110"/>  <!-- Số chứng từ -->
+                        <ColumnDefinition Width="250"/>  <!-- Diễn giải -->
+                        <ColumnDefinition Width="110"/>  <!-- Tổng tiền -->
+                        <ColumnDefinition Width="150"/>  <!-- Người giao/Người nhận -->
+                        <ColumnDefinition Width="160"/>  <!-- Đối tượng -->
+                        <ColumnDefinition Width="130"/>  <!-- Đã lập CT bán hàng -->
+                        <ColumnDefinition Width="110"/>  <!-- Ngày ghi sổ kho -->
+                        <ColumnDefinition Width="160"/>  <!-- Loại chứng từ -->
+                    </Grid.ColumnDefinitions>
+                    <controls:AppLabel Grid.Column="0" Grid.ColumnSpan="3"
+                                       Text="{Binding RowCountText}"
+                                       Style="{StaticResource AppTypography.LabelSection}"
+                                       VerticalAlignment="Center" Padding="6,10"/>
+                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="4"
+                               Text="{Binding TotalAmountText}"
+                               FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center" Padding="6,10"/>
+                </Grid>
+                </ScrollViewer>
+            </Border>
         </Grid>
     </Grid>
 

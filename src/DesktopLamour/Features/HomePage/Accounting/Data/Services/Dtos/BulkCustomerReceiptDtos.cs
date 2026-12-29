@@ -17,6 +17,7 @@ public class OutstandingSalesOrderDto
     [JsonPropertyName("grand_total")]      public decimal  GrandTotal      { get; set; }
     [JsonPropertyName("payment_terms")]    public string?  PaymentTerms    { get; set; }
     [JsonPropertyName("payment_due_date")] public DateTime? PaymentDueDate { get; set; }
+    [JsonPropertyName("employee_name")]    public string?   EmployeeName   { get; set; }
 }
 
 public class BulkReceiptLineRequestDto

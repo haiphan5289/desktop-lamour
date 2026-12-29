@@ -20,6 +20,7 @@ public partial class OutstandingSalesOrderCheckItem : ObservableObject
     public decimal  GrandTotal      => Order.GrandTotal;
     public string?  PaymentTerms    => Order.PaymentTerms;
     public DateTime? PaymentDueDate => Order.PaymentDueDate;
+    public string?  EmployeeName    => Order.EmployeeName;
 
     [ObservableProperty] private bool _isSelected;
 

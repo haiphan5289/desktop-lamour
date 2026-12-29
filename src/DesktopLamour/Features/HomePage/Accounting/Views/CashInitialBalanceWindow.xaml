@@ -1,0 +1,125 @@
+<Window x:Class="DesktopLamour.Features.HomePage.Accounting.Views.CashInitialBalanceWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:DesktopLamour.Shared.Controls"
+        Title="Số dư ban đầu - Quỹ tiền mặt"
+        Width="520"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="SingleBorderWindow"
+        ResizeMode="NoResize">
+
+    <!-- 2026-12-26: nhập Số tồn quỹ tiền mặt ban đầu (TK 111) — trước đây gõ cứng trong BE. -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <controls:AppLoadingOverlay Grid.RowSpan="4" IsLoading="{Binding IsLoading}"/>
+
+        <!-- Header -->
+        <Border Grid.Row="0"
+                Background="{StaticResource AppColor.BackgroundBrand}"
+                Padding="20,14">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="💰" FontSize="22" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <StackPanel VerticalAlignment="Center">
+                    <controls:AppLabel Text="Số dư ban đầu"
+                                       Style="{StaticResource AppTypography.DisplaySection}"
+                                       Foreground="{StaticResource AppColor.TextBrand}"/>
+                    <controls:AppLabel Text="Nhập 1 lần: số tồn quỹ tiền mặt chốt sổ từ MISA chuyển sang"
+                                       Style="{StaticResource AppTypography.BodyCaption}"
+                                       Foreground="{StaticResource AppColor.TextSecondary}"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Ô nhập -->
+        <Grid Grid.Row="1" Margin="20,18,20,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="8"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="8"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="8"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="170"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <controls:AppLabel Grid.Row="0" Grid.Column="0" Text="Tài khoản"
+                               Style="{StaticResource AppTypography.LabelSection}"
+                               VerticalAlignment="Center"/>
+            <controls:AppLabel Grid.Row="0" Grid.Column="1" Text="111 - Tiền mặt"
+                               Style="{StaticResource AppTypography.BodySection}"
+                               VerticalAlignment="Center"/>
+
+            <controls:AppLabel Grid.Row="2" Grid.Column="0" Text="Ngày chốt sổ"
+                               Style="{StaticResource AppTypography.LabelSection}"
+                               VerticalAlignment="Center"/>
+            <DatePicker Grid.Row="2" Grid.Column="1"
+                        SelectedDate="{Binding CutoffDate, Mode=TwoWay}"
+                        IsEnabled="{Binding IsLoaded}"
+                        Height="34" HorizontalAlignment="Stretch" VerticalContentAlignment="Center"/>
+
+            <controls:AppLabel Grid.Row="4" Grid.Column="0" Text="Số tồn chốt sổ (đ)"
+                               Style="{StaticResource AppTypography.LabelSection}"
+                               VerticalAlignment="Center"/>
+            <!-- AppCurrencyField: tự chèn dấu chấm hàng nghìn ngay khi gõ (100.000.000), chỉ nhận chữ số. -->
+            <controls:AppCurrencyField x:Name="AmountField"
+                                       Grid.Row="4" Grid.Column="1"
+                                       Placeholder="0"
+                                       IsEnabled="{Binding IsLoaded}"
+                                       Value="{Binding Amount, Mode=TwoWay}"/>
+
+            <controls:AppLabel Grid.Row="6" Grid.Column="1" Text="{Binding UpdatedAtText}"
+                               Style="{StaticResource AppTypography.BodyCaption}"
+                               Foreground="{StaticResource AppColor.TextSecondary}"/>
+        </Grid>
+
+        <!-- Ghi chú + lỗi -->
+        <StackPanel Grid.Row="2" Margin="20,14,20,0">
+            <!-- AppLabel không hỗ trợ TextWrapping → TextBlock cho câu dài. -->
+            <TextBlock Text="Số tồn tính đến hết Ngày chốt sổ. Phiếu thu/chi có ngày từ Ngày chốt sổ trở về trước vẫn hiện trên màn Quỹ nhưng không cộng vào tồn (đã nằm trong số MISA). Sửa lại thì Tồn quỹ và Sổ chi tiết quỹ tiền mặt tự tính theo số mới."
+                       FontSize="12"
+                       FontWeight="SemiBold"
+                       Foreground="{StaticResource AppColor.TextSecondary}"
+                       TextWrapping="Wrap"/>
+            <Border Margin="0,10,0,0"
+                    Padding="12,8"
+                    Background="{StaticResource AppColor.BackgroundErrorLight}"
+                    CornerRadius="6"
+                    Visibility="{Binding HasError, Converter={StaticResource BoolToVisibilityConverter}}">
+                <TextBlock Text="{Binding ErrorMessage}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource AppColor.TextError}"
+                           TextWrapping="Wrap"/>
+            </Border>
+        </StackPanel>
+
+        <!-- Nút -->
+        <Border Grid.Row="3"
+                BorderBrush="{StaticResource AppColor.BorderThin}"
+                BorderThickness="0,1,0,0"
+                Margin="0,14,0,0"
+                Padding="20,12">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <controls:AppButton Content="Hủy bỏ"
+                                    Style="{StaticResource AppButton.Tertiary.Medium}"
+                                    Command="{Binding CancelCommand}"
+                                    Margin="0,0,8,0"/>
+                <controls:AppButton Content="Cất"
+                                    Style="{StaticResource AppButton.Primary.Medium}"
+                                    Command="{Binding SaveCommand}"
+                                    IsDefault="True"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

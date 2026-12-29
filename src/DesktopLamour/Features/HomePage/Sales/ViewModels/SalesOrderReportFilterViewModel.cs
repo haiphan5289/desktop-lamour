@@ -9,6 +9,7 @@ using DesktopLamour.Features.HomePage.ProductList.Domain.Models;
 using DesktopLamour.Features.HomePage.ProductList.Domain.UseCases;
 using DesktopLamour.Features.HomePage.Sales.Domain.Models;
 using DesktopLamour.Shared.Controls;
+using DesktopLamour.Shared.Services;
 
 namespace DesktopLamour.Features.HomePage.Sales.ViewModels;
 
@@ -26,7 +27,7 @@ public partial class SalesOrderReportFilterViewModel : ViewModelBase
     private bool _applyingPeriod;
 
     [ObservableProperty] private bool   _isLoading;
-    [ObservableProperty] private bool   _dialogResult;
+    [ObservableProperty] private bool?   _dialogResult;   // null = hộp đang mở; phải khác false mặc định, nếu không "Hủy bỏ" gán false không bắn PropertyChanged → hộp không đóng
     [ObservableProperty] private bool   _hasError;
     [ObservableProperty] private string _errorMessage = string.Empty;
 
@@ -54,14 +55,48 @@ public partial class SalesOrderReportFilterViewModel : ViewModelBase
     public SalesOrderReportFilterViewModel(
         IGetProductsUseCase  getProducts,
         IGetEmployeesUseCase getEmployees,
-        IGetCustomersUseCase getCustomers)
+        IGetCustomersUseCase getCustomers,
+        IDateRangeFilterStore dateRangeStore)
     {
-        _getProducts  = getProducts;
-        _getEmployees = getEmployees;
-        _getCustomers = getCustomers;
+        _getProducts    = getProducts;
+        _getEmployees   = getEmployees;
+        _getCustomers   = getCustomers;
+        _dateRangeStore = dateRangeStore;
 
         ApplyPeriodPreset(SelectedPeriod);
+        RestoreDateRange();
     }
+
+    // ── 2026-12-26: nhớ Kỳ/Từ/Đến đã bấm "Đồng ý" tới khi tắt app (IDateRangeFilterStore) ─────────
+    // Chọn Kỳ ở ô "Kỳ báo cáo" → nhớ Kỳ (mở lại hôm sau tính theo ngày mới). Tự chọn ngày → nhớ đúng
+    // ngày đó, kể cả khi SyncPeriodWithDates gắn nhãn kỳ khớp (vd. "Hôm qua") — nếu nhớ nhãn thì hôm
+    // sau ngày sẽ trôi đi, sai ý người dùng.
+    private readonly IDateRangeFilterStore _dateRangeStore;
+    private bool _datesPickedByHand;
+
+    private static (DateTime From, DateTime To)? PeriodRange(string? period, DateTime today)
+        => period is null ? null : SalesOrderReportPeriods.Range(period, today);
+
+    private void RestoreDateRange()
+    {
+        if (_dateRangeStore.Recall(DateRangeFilterKeys.SalesOrderReport, PeriodRange) is not { } saved) return;
+        var wasApplying = _applyingPeriod;
+        _applyingPeriod = true;
+        FromDate        = saved.From;
+        ToDate          = saved.To;
+        SelectedPeriod  = saved.Period
+                          ?? (saved.From is { } f && saved.To is { } t
+                              ? SalesOrderReportPeriods.Match(f, t, DateTime.Today)
+                              : null)
+                          ?? SalesOrderReportPeriods.Custom;
+        _applyingPeriod = wasApplying;
+        _datesPickedByHand = saved.Period is null || saved.Period == SalesOrderReportPeriods.Custom;
+    }
+
+    private void RememberDateRange()
+        => _dateRangeStore.Remember(DateRangeFilterKeys.SalesOrderReport,
+            _datesPickedByHand ? SalesOrderReportPeriods.Custom : SelectedPeriod, FromDate, ToDate,
+            PeriodRange, SalesOrderReportPeriods.Custom);
 
     [RelayCommand]
     private async Task LoadLookupsAsync(CancellationToken ct = default)
@@ -105,7 +140,11 @@ public partial class SalesOrderReportFilterViewModel : ViewModelBase
 
     partial void OnSelectedUnitChanged(string? value) => ApplyProductFilter();
     partial void OnSelectedCategoryChanged(string? value) => ApplyProductFilter();
-    partial void OnSelectedPeriodChanged(string value) => ApplyPeriodPreset(value);
+    partial void OnSelectedPeriodChanged(string value)
+    {
+        if (!_applyingPeriod) _datesPickedByHand = false;   // người dùng chọn Kỳ ở combobox
+        ApplyPeriodPreset(value);
+    }
 
     // 2026-12-02: người dùng tự chọn ngày (vd. 30/11) mà ô "Kỳ báo cáo" vẫn hiện "Hôm nay" → số liệu xem
     // theo ngày nhưng nhãn kỳ báo sai. Sửa Từ/Đến thì Kỳ tự chuyển sang kỳ có sẵn khớp khoảng ngày đó
@@ -116,6 +155,7 @@ public partial class SalesOrderReportFilterViewModel : ViewModelBase
     private void SyncPeriodWithDates()
     {
         if (_applyingPeriod) return;
+        _datesPickedByHand = true;
 
         var target = FromDate is { } from && ToDate is { } to
             ? SalesOrderReportPeriods.Match(from, to, DateTime.Today, SelectedPeriod) ?? SalesOrderReportPeriods.Custom
@@ -177,6 +217,7 @@ public partial class SalesOrderReportFilterViewModel : ViewModelBase
         {
             HasError = true; ErrorMessage = "Vui lòng chọn ít nhất một mặt hàng."; return;
         }
+        RememberDateRange();
         DialogResult = true;
     }
 

@@ -20,6 +20,7 @@ public partial class WarehouseReceiptFormWindow : Window
     public WarehouseReceiptFormWindow(WarehouseReceiptFormViewModel viewModel)
     {
         InitializeComponent();
+        DesktopLamour.Shared.Helpers.DataGridFooterSync.Attach(LinesDataGrid, FooterScroll);
         ViewModel   = viewModel;
         DataContext = viewModel;
         viewModel.RequestClose += result => { DialogResult = result; };

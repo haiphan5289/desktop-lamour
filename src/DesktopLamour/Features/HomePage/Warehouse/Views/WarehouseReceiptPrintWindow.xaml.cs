@@ -62,8 +62,6 @@ public partial class WarehouseReceiptPrintWindow : Window
     // cùng ngân sách bề ngang đã kiểm chứng vừa khít khổ A5 ở 2 print window trước.
     private static readonly int[] ColumnWidths = { 26, 55, 105, 55, 45, 55, 70, 79 };
 
-    private static readonly SolidColorBrush OuterBorderBrush = new(Color.FromRgb(0x9D, 0xC1, 0xE0));
-
     private const int HeaderTextLineCount = 4;
     private const double HeaderLineHeight = 17;
 
@@ -86,8 +84,8 @@ public partial class WarehouseReceiptPrintWindow : Window
         var frameRow = new TableRow();
         var content = new TableCell
         {
-            BorderBrush     = OuterBorderBrush,
-            BorderThickness = new Thickness(1.2),
+            // 2026-12-21: bỏ viền ngoài khung chứng từ theo yêu cầu (giữ Padding để bố cục không xê dịch).
+            BorderThickness = new Thickness(0),
             Padding         = new Thickness(14),
         };
         frameRow.Cells.Add(content);

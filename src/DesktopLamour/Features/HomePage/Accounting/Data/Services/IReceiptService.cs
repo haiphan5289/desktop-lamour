@@ -18,6 +18,10 @@ public interface IReceiptService
     Task<IEnumerable<OutstandingSalesOrderDto>> GetOutstandingSalesOrdersAsync(
         DateOnly fromDate, DateOnly toDate, int? employeeId = null, CancellationToken ct = default);
 
+    // "Tham chiếu" của Phiếu thu thường — mọi hóa đơn bán hàng còn nợ của 1 khách, không giới hạn ngày.
+    Task<IEnumerable<OutstandingSalesOrderDto>> GetOutstandingSalesOrdersByCustomerAsync(
+        int customerId, CancellationToken ct = default);
+
     Task<CreateBulkCustomerReceiptResponseDto> CreateBulkAsync(
         CreateBulkCustomerReceiptRequestDto request, CancellationToken ct = default);
 

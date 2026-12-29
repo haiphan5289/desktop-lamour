@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:behaviors="clr-namespace:DesktopLamour.Shared.Behaviors"
+             xmlns:helpers="clr-namespace:DesktopLamour.Shared.Helpers"
              xmlns:controls="clr-namespace:DesktopLamour.Shared.Controls"
              xmlns:models="clr-namespace:DesktopLamour.Shared.Models"
              Background="{StaticResource AppColor.BackgroundSecondary}">
@@ -144,7 +145,8 @@
 
             <!-- DataGrid — cột khớp màn "Vật tư hàng hóa" của MISA; mỗi cột có ô lọc riêng nhúng
                  trong header, AND với nhau và với dropdown Nhóm VTHH + ô Tìm kiếm chung. -->
-            <DataGrid behaviors:DataGridRowDoubleClickBehavior.Command="{Binding EditProductCommand}"
+            <DataGrid x:Name="ProductsGrid"
+                      behaviors:DataGridRowDoubleClickBehavior.Command="{Binding EditProductCommand}"
                       Grid.Row="0"
                       ItemsSource="{Binding ProductsView}"
                       SelectedItem="{Binding SelectedProduct, Mode=TwoWay}"
@@ -340,30 +342,43 @@
                                    HorizontalAlignment="Center"/>
             </StackPanel>
 
-            <!-- Footer — "Số dòng = N" + tổng Số lượng tồn / Giá trị tồn (khớp dòng tổng lưới MISA),
-                 tính trên các dòng đang hiển thị sau lọc. -->
-            <StackPanel Grid.Row="1"
-                        Orientation="Horizontal"
-                        Margin="4,8,0,0"
-                        Visibility="{Binding HasProducts, Converter={StaticResource BoolToVisibilityConverter}}">
-                <controls:AppLabel Text="{Binding RowCountText}"
-                                   Style="{StaticResource AppTypography.BodyCaption}"
-                                   Foreground="{StaticResource AppColor.TextSecondary}"/>
-                <controls:AppLabel Text="Tổng số lượng tồn:"
-                                   Style="{StaticResource AppTypography.BodyCaption}"
-                                   Foreground="{StaticResource AppColor.TextSecondary}"
-                                   Margin="32,0,6,0"/>
-                <controls:AppLabel Text="{Binding TotalStockQuantityText}"
-                                   Style="{StaticResource AppTypography.BodyCaption}"
-                                   FontWeight="SemiBold"/>
-                <controls:AppLabel Text="Tổng giá trị tồn:"
-                                   Style="{StaticResource AppTypography.BodyCaption}"
-                                   Foreground="{StaticResource AppColor.TextSecondary}"
-                                   Margin="32,0,6,0"/>
-                <controls:AppLabel Text="{Binding TotalStockValueText}"
-                                   Style="{StaticResource AppTypography.BodyCaption}"
-                                   FontWeight="SemiBold"/>
-            </StackPanel>
+            <!-- 2026-12-29: dòng tổng kẻ ô theo cột như "Chứng từ bán hàng" — cuộn ngang/đổi độ rộng theo lưới
+                 (Shared/Helpers/DataGridFooterSync, gắn ở code-behind). ColumnDefinitions cùng thứ tự với cột lưới. -->
+            <Border Grid.Row="1"
+                    Background="{StaticResource AppColor.BackgroundSecondary}"
+                    BorderBrush="{StaticResource AppColor.BorderThin}"
+                    BorderThickness="1,0,1,1"
+                    Visibility="{Binding HasProducts, Converter={StaticResource BoolToVisibilityConverter}}">
+                <ScrollViewer x:Name="FooterScroll"
+                              HorizontalScrollBarVisibility="Hidden"
+                              VerticalScrollBarVisibility="Disabled"
+                              Focusable="False">
+                <!-- Lề phải 40 > thanh cuộn dọc của lưới, để footer cuộn được tới cuối như lưới. -->
+                <Grid Margin="0,0,40,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="110"/>  <!-- Mã -->
+                        <ColumnDefinition Width="260"/>  <!-- Tên -->
+                        <ColumnDefinition Width="140"/>  <!-- Tính chất -->
+                        <ColumnDefinition Width="130"/>  <!-- Nhóm VTHH -->
+                        <ColumnDefinition Width="100"/>  <!-- ĐVT chính -->
+                        <ColumnDefinition Width="130"/>  <!-- Số lượng tồn -->
+                        <ColumnDefinition Width="140"/>  <!-- Giá trị tồn -->
+                        <ColumnDefinition Width="160"/>  <!-- Giảm thuế theo QĐ -->
+                        <ColumnDefinition Width="120"/>  <!-- Ngừng theo dõi -->
+                    </Grid.ColumnDefinitions>
+                    <controls:AppLabel Grid.Column="0" Grid.ColumnSpan="2"
+                                       Text="{Binding RowCountText}"
+                                       Style="{StaticResource AppTypography.LabelSection}"
+                                       VerticalAlignment="Center" Padding="6,10"/>
+                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="5"
+                               Text="{Binding TotalStockQuantityText}"
+                               FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center" Padding="6,10"/>
+                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="6"
+                               Text="{Binding TotalStockValueText}"
+                               FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center" Padding="6,10"/>
+                </Grid>
+                </ScrollViewer>
+            </Border>
 
         </Grid>
 

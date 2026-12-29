@@ -13,6 +13,7 @@ using DesktopLamour.Features.HomePage.Sales.Domain.UseCases;
 using DesktopLamour.Features.HomePage.Sales.Views;
 using DesktopLamour.Shared.Helpers;
 using DesktopLamour.Shared.Models;
+using DesktopLamour.Shared.Services;
 using DesktopLamour.Shared.Utilities;
 using Microsoft.Win32;
 
@@ -143,8 +144,10 @@ public partial class SalesOrderListViewModel : ViewModelBase
         IUnconfirmSalesOrderUseCase unconfirmOrder,
         IConfirmSalesOrderUseCase   confirmOrder,
         IDuplicateSalesOrderUseCase duplicateOrder,
-        Func<SalesOrderWindow>     formWindowFactory)
+        Func<SalesOrderWindow>     formWindowFactory,
+        IDateRangeFilterStore      dateRangeStore)
     {
+        _dateRangeStore    = dateRangeStore;
         _navigationService = navigationService;
         _getOrders         = getOrders;
         _deleteOrder       = deleteOrder;
@@ -157,6 +160,14 @@ public partial class SalesOrderListViewModel : ViewModelBase
         // hiện tại") — người dùng vẫn có thể đổi Kỳ/Từ ngày/Đến ngày để xem khoảng khác.
         _filterFromDate = DateTime.Today;
         _filterToDate   = DateTime.Today;
+        // 2026-12-26: đã chọn Kỳ/ngày trong phiên này → mở lại giữ nguyên (xem RememberDateRange).
+        // Gán thẳng backing field: chưa bind view, tránh bắn reload trong constructor.
+        if (_dateRangeStore.Recall(DateRangeFilterKeys.SalesOrderList, StandardDatePeriods.Range) is { } saved)
+        {
+            _selectedPeriod = saved.Period ?? StandardDatePeriods.Custom;
+            _filterFromDate = saved.From;
+            _filterToDate   = saved.To;
+        }
 
         SalesOrdersView = CollectionViewSource.GetDefaultView(SalesOrders);
         SalesOrdersView.Filter = FilterItem;
@@ -176,8 +187,27 @@ public partial class SalesOrderListViewModel : ViewModelBase
     }
 
     // Đổi ngày là thao tác rời rạc (không gõ liên tục như SearchText) — reload ngay, không debounce.
-    partial void OnFilterFromDateChanged(DateTime? value) { if (!_suppressDateReload) _ = LoadSalesOrdersCommand.ExecuteAsync(null); }
-    partial void OnFilterToDateChanged(DateTime? value)   { if (!_suppressDateReload) _ = LoadSalesOrdersCommand.ExecuteAsync(null); }
+    partial void OnFilterFromDateChanged(DateTime? value) => OnFilterDateChanged();
+    partial void OnFilterToDateChanged(DateTime? value)   => OnFilterDateChanged();
+
+    private void OnFilterDateChanged()
+    {
+        if (_suppressDateReload) return;
+        // 2026-12-26: tự chỉnh Từ/Đến lệch khỏi Kỳ → Kỳ chuyển "Tùy chọn" (Range = null nên không ghi đè ngày).
+        if (SelectedPeriod != StandardDatePeriods.Custom
+            && StandardDatePeriods.Range(SelectedPeriod, DateTime.Today) is { } range
+            && (range.From != FilterFromDate?.Date || range.To != FilterToDate?.Date))
+            SelectedPeriod = StandardDatePeriods.Custom;
+        RememberDateRange();
+        _ = LoadSalesOrdersCommand.ExecuteAsync(null);
+    }
+
+    // ── 2026-12-26: nhớ Kỳ/Từ/Đến tới khi tắt app (IDateRangeFilterStore) ─────────────────────────
+    private readonly IDateRangeFilterStore _dateRangeStore;
+
+    private void RememberDateRange()
+        => _dateRangeStore.Remember(DateRangeFilterKeys.SalesOrderList, SelectedPeriod, FilterFromDate, FilterToDate,
+            StandardDatePeriods.Range, StandardDatePeriods.Custom);
 
     // Lọc giờ chạy dưới SQL (server-side) thay vì trong RAM — gõ liên tục sẽ bắn 1 HTTP request mỗi
     // ký tự nếu không debounce. Chờ người dùng ngừng gõ 400ms rồi mới gọi lại API.
@@ -196,52 +226,16 @@ public partial class SalesOrderListViewModel : ViewModelBase
         }
         finally { _suppressDateReload = false; }
 
+        RememberDateRange();
         if (FilterFromDate != previousFrom || FilterToDate != previousTo)
             _ = LoadSalesOrdersCommand.ExecuteAsync(null);
     }
 
     private void ApplyPeriod(string value)
     {
-        var today = DateTime.Today;
-        switch (value)
-        {
-            case "Hôm nay":
-                FilterFromDate = today;
-                FilterToDate   = today;
-                break;
-            case "Hôm qua":
-                FilterFromDate = today.AddDays(-1);
-                FilterToDate   = today.AddDays(-1);
-                break;
-            case "Tuần này":
-                FilterFromDate = today.AddDays(-(int)today.DayOfWeek + (today.DayOfWeek == DayOfWeek.Sunday ? -6 : 1));
-                FilterToDate   = today;
-                break;
-            case "Tháng này":
-                FilterFromDate = new DateTime(today.Year, today.Month, 1);
-                FilterToDate   = FilterFromDate.Value.AddMonths(1).AddDays(-1);
-                break;
-            case "Tháng trước":
-                FilterFromDate = new DateTime(today.Year, today.Month, 1).AddMonths(-1);
-                FilterToDate   = FilterFromDate.Value.AddMonths(1).AddDays(-1);
-                break;
-            case "Quý này":
-                var quarterStartMonth = ((today.Month - 1) / 3) * 3 + 1;
-                FilterFromDate = new DateTime(today.Year, quarterStartMonth, 1);
-                FilterToDate   = FilterFromDate.Value.AddMonths(3).AddDays(-1);
-                break;
-            case "Năm nay":
-                FilterFromDate = new DateTime(today.Year, 1, 1);
-                FilterToDate   = new DateTime(today.Year, 12, 31);
-                break;
-            case "Đầu tháng đến hiện tại":
-                FilterFromDate = new DateTime(today.Year, today.Month, 1);
-                FilterToDate   = today;
-                break;
-            case "Tùy chọn":
-            default:
-                break;
-        }
+        if (StandardDatePeriods.Range(value, DateTime.Today) is not { } range) return;   // "Tùy chọn": giữ ngày
+        FilterFromDate = range.From;
+        FilterToDate   = range.To;
     }
 
     private bool FilterItem(object obj)

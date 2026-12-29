@@ -14,6 +14,7 @@ public partial class WarehouseTransactionListView : System.Windows.Controls.User
     public WarehouseTransactionListView(WarehouseTransactionListViewModel viewModel)
     {
         InitializeComponent();
+        DesktopLamour.Shared.Helpers.DataGridFooterSync.Attach(TransactionGrid, FooterScroll);
         _viewModel  = viewModel;
         DataContext = viewModel;
         Loaded += OnLoaded;

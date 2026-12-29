@@ -25,7 +25,8 @@ public partial class SalesOrderReportFilterWindow : Window
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(SalesOrderReportFilterViewModel.DialogResult)) return;
-        DialogResult = _viewModel.DialogResult;
+        if (_viewModel.DialogResult is not { } result) return;
+        DialogResult = result;
         Close();
     }
 }

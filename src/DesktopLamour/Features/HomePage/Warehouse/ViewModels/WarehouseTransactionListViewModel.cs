@@ -15,6 +15,7 @@ using DesktopLamour.Features.HomePage.Warehouse.Domain.UseCases;
 using DesktopLamour.Features.HomePage.Warehouse.Views;
 using DesktopLamour.Shared.Helpers;
 using DesktopLamour.Shared.Models;
+using DesktopLamour.Shared.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
 
@@ -60,48 +61,50 @@ public partial class WarehouseTransactionListViewModel : ViewModelBase
 
     partial void OnSelectedPeriodChanged(string value)
     {
-        var today = DateTime.Today;
-        DateTime? from = null, to = null;
-        switch (value)
+        // "Tùy chọn" → Range = null: giữ nguyên Từ/Đến người dùng đang đặt.
+        if (StandardDatePeriods.Range(value, DateTime.Today) is { } range)
         {
-            case "Hôm nay":      from = today; to = today; break;
-            case "Hôm qua":      from = today.AddDays(-1); to = today.AddDays(-1); break;
-            case "Tuần này":
-                from = today.AddDays(-(int)today.DayOfWeek + (today.DayOfWeek == DayOfWeek.Sunday ? -6 : 1));
-                to   = today;
-                break;
-            case "Tháng này":
-                from = new DateTime(today.Year, today.Month, 1);
-                to   = from.Value.AddMonths(1).AddDays(-1);
-                break;
-            case "Tháng trước":
-                from = new DateTime(today.Year, today.Month, 1).AddMonths(-1);
-                to   = from.Value.AddMonths(1).AddDays(-1);
-                break;
-            case "Quý này":
-                var quarterStartMonth = ((today.Month - 1) / 3) * 3 + 1;
-                from = new DateTime(today.Year, quarterStartMonth, 1);
-                to   = from.Value.AddMonths(3).AddDays(-1);
-                break;
-            case "Năm nay":
-                from = new DateTime(today.Year, 1, 1);
-                to   = new DateTime(today.Year, 12, 31);
-                break;
-            case "Đầu tháng đến hiện tại":
-                from = new DateTime(today.Year, today.Month, 1);
-                to   = today;
-                break;
-            default: return; // "Tùy chọn" — giữ nguyên Từ/Đến người dùng đang đặt
+            _applyingPeriod = true;
+            FromDate = range.From;
+            ToDate   = range.To;
+            _applyingPeriod = false;
         }
-
-        _applyingPeriod = true;
-        FromDate = from;
-        ToDate   = to;
-        _applyingPeriod = false;
+        RememberDateRange();
     }
 
-    partial void OnFromDateChanged(DateTime? value) { if (!_applyingPeriod) SelectedPeriod = "Tùy chọn"; }
-    partial void OnToDateChanged(DateTime? value)   { if (!_applyingPeriod) SelectedPeriod = "Tùy chọn"; }
+    partial void OnFromDateChanged(DateTime? value) => OnDateRangeEdited();
+    partial void OnToDateChanged(DateTime? value)   => OnDateRangeEdited();
+
+    private void OnDateRangeEdited()
+    {
+        if (_applyingPeriod) return;
+        if (SelectedPeriod != StandardDatePeriods.Custom) SelectedPeriod = StandardDatePeriods.Custom;   // tự ghi store
+        else RememberDateRange();
+    }
+
+    // ── 2026-12-26: nhớ Kỳ/Từ/Đến tới khi tắt app (IDateRangeFilterStore) ─────────────────────────
+    private readonly IDateRangeFilterStore _dateRangeStore;
+    private bool _dateRangeReady;
+
+    private void RememberDateRange()
+    {
+        if (!_dateRangeReady) return;
+        _dateRangeStore.Remember(DateRangeFilterKeys.WarehouseTransactionList, SelectedPeriod, FromDate, ToDate,
+            StandardDatePeriods.Range, StandardDatePeriods.Custom);
+    }
+
+    private void RestoreDateRange()
+    {
+        if (_dateRangeStore.Recall(DateRangeFilterKeys.WarehouseTransactionList, StandardDatePeriods.Range) is { } saved)
+        {
+            _applyingPeriod = true;
+            SelectedPeriod  = saved.Period ?? StandardDatePeriods.Custom;
+            FromDate        = saved.From;
+            ToDate          = saved.To;
+            _applyingPeriod = false;
+        }
+        _dateRangeReady = true;
+    }
 
     // "Trạng thái" — lọc client-side trên dữ liệu đã tải (không gọi lại BE), theo IsPosted.
     public static string[] StatusOptions { get; } = { "Tất cả", "Đã ghi sổ", "Chưa ghi sổ" };
@@ -184,8 +187,10 @@ public partial class WarehouseTransactionListViewModel : ViewModelBase
         Func<SalesOrderWindow>            salesOrderWindowFactory,
         Func<SalesOrderPrintWindow>       printWindowFactory,
         Func<WarehouseReceiptPrintWindow> receiptPrintWindowFactory,
+        IDateRangeFilterStore            dateRangeStore,
         ILogger<WarehouseTransactionListViewModel> logger)
     {
+        _dateRangeStore          = dateRangeStore;
         _getUseCase              = getUseCase;
         _getSalesOrderById       = getSalesOrderById;
         _getWarehouseReceiptById = getWarehouseReceiptById;
@@ -210,6 +215,7 @@ public partial class WarehouseTransactionListViewModel : ViewModelBase
             OnPropertyChanged(nameof(RowCountText));
             OnPropertyChanged(nameof(TotalAmountText));
         };
+        RestoreDateRange();
     }
 
     [RelayCommand]

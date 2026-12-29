@@ -37,8 +37,6 @@ public static class CashVoucherDocumentBuilder
     public static readonly double A5PageWidth  = 148 * MmToDip;
     public static readonly double A5PageHeight = 210 * MmToDip;
 
-    private static readonly SolidColorBrush OuterBorderBrush = new(Color.FromRgb(0x9D, 0xC1, 0xE0));
-
     // Số hiệu TK in trên phiếu theo MISA (TK chi tiết cấp 2): Tiền mặt VNĐ 1111, Tiền gửi VNĐ 1121.
     // Trên lưới hạch toán của phiếu thu vẫn hiện 111/112 — chỉ bản in dùng số chi tiết. Nhận cả tên
     // enum của phiếu thu (Cash111...) lẫn mã tài khoản của phiếu chi (111...); TK khác giữ nguyên.
@@ -92,8 +90,8 @@ public static class CashVoucherDocumentBuilder
         var frameRow = new TableRow();
         var content = new TableCell
         {
-            BorderBrush     = OuterBorderBrush,
-            BorderThickness = new Thickness(1.2),
+            // 2026-12-21: bỏ viền ngoài khung chứng từ theo yêu cầu (giữ Padding để bố cục không xê dịch).
+            BorderThickness = new Thickness(0),
             Padding         = new Thickness(12),
         };
         frameRow.Cells.Add(content);

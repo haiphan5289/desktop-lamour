@@ -16,6 +16,7 @@ using DesktopLamour.Features.HomePage.Accounting.Views;
 using DesktopLamour.Shared.Converters;
 using DesktopLamour.Shared.Helpers;
 using DesktopLamour.Shared.Models;
+using DesktopLamour.Shared.Services;
 using Microsoft.Win32;
 
 namespace DesktopLamour.Features.HomePage.Accounting.ViewModels;
@@ -28,6 +29,7 @@ public partial class AccountingViewModel : ViewModelBase
     private readonly Func<PaymentWindow>   _paymentWindowFactory;
     private readonly Func<BulkCustomerReceiptWindow> _bulkReceiptWindowFactory;
     private readonly Func<CashLedgerReportFilterWindow> _reportFilterWindowFactory;
+    private readonly Func<CashInitialBalanceWindow>     _initialBalanceWindowFactory;
     private readonly IConfirmReceiptUseCase   _confirmReceipt;
     private readonly IUnconfirmReceiptUseCase _unconfirmReceipt;
     private readonly IDeleteReceiptUseCase    _deleteReceipt;
@@ -134,8 +136,12 @@ public partial class AccountingViewModel : ViewModelBase
         IDeleteReceiptUseCase    deleteReceipt,
         IConfirmPaymentUseCase   confirmPayment,
         IUnconfirmPaymentUseCase unconfirmPayment,
-        IDeletePaymentUseCase    deletePayment)
+        IDeletePaymentUseCase    deletePayment,
+        IDateRangeFilterStore    dateRangeStore,
+        Func<CashInitialBalanceWindow> initialBalanceWindowFactory)
     {
+        _dateRangeStore   = dateRangeStore;
+        _initialBalanceWindowFactory = initialBalanceWindowFactory;
         _navigationService    = navigationService;
         _getCashLedger        = getCashLedger;
         _receiptWindowFactory = receiptWindowFactory;
@@ -156,6 +162,7 @@ public partial class AccountingViewModel : ViewModelBase
         ItemsView.CollectionChanged += (_, _) => RecalculateFooterTotals();
 
         WireColumnFilters();
+        RestoreDateRange();
     }
 
     private void RecalculateFooterTotals()
@@ -171,48 +178,60 @@ public partial class AccountingViewModel : ViewModelBase
     partial void OnFilterStatusChanged(string value) => ItemsView.Refresh();
     partial void OnFilterTypeChanged(string value)   => ItemsView.Refresh();
 
+    // ── Kỳ / Từ / Đến — 2026-12-26: nhớ lựa chọn tới khi tắt app (IDateRangeFilterStore) ────────
+    private readonly IDateRangeFilterStore _dateRangeStore;
+    private bool _applyingPeriod;
+    private bool _dateRangeReady;   // false trong lúc khởi tạo/khôi phục → không ghi store
+
     partial void OnSelectedPeriodChanged(string value)
     {
-        var today = DateTime.Today;
-        switch (value)
+        if (StandardDatePeriods.Range(value, DateTime.Today) is { } range)
         {
-            case "Hôm nay":
-                FromDate = today;
-                ToDate   = today;
-                break;
-            case "Hôm qua":
-                FromDate = today.AddDays(-1);
-                ToDate   = today.AddDays(-1);
-                break;
-            case "Tuần này":
-                FromDate = today.AddDays(-(int)today.DayOfWeek + (today.DayOfWeek == DayOfWeek.Sunday ? -6 : 1));
-                ToDate   = today;
-                break;
-            case "Tháng này":
-                FromDate = new DateTime(today.Year, today.Month, 1);
-                ToDate   = FromDate.AddMonths(1).AddDays(-1);
-                break;
-            case "Tháng trước":
-                FromDate = new DateTime(today.Year, today.Month, 1).AddMonths(-1);
-                ToDate   = FromDate.AddMonths(1).AddDays(-1);
-                break;
-            case "Quý này":
-                var quarterStartMonth = ((today.Month - 1) / 3) * 3 + 1;
-                FromDate = new DateTime(today.Year, quarterStartMonth, 1);
-                ToDate   = FromDate.AddMonths(3).AddDays(-1);
-                break;
-            case "Năm nay":
-                FromDate = new DateTime(today.Year, 1, 1);
-                ToDate   = new DateTime(today.Year, 12, 31);
-                break;
-            case "Đầu tháng đến hiện tại":
-                FromDate = new DateTime(today.Year, today.Month, 1);
-                ToDate   = today;
-                break;
-            case "Tùy chọn":
-            default:
-                break;
+            var wasApplying = _applyingPeriod;
+            _applyingPeriod = true;
+            FromDate = range.From;
+            ToDate   = range.To;
+            _applyingPeriod = wasApplying;
         }
+        RememberDateRange();
+    }
+
+    // Tự chỉnh Từ/Đến lệch khỏi Kỳ đang chọn → Kỳ chuyển "Tùy chọn" (trước đây Kỳ vẫn ghi "Hôm nay"
+    // dù ngày đã khác).
+    partial void OnFromDateChanged(DateTime value) => OnDateRangeEdited();
+    partial void OnToDateChanged(DateTime value)   => OnDateRangeEdited();
+
+    private void OnDateRangeEdited()
+    {
+        if (_applyingPeriod) return;
+        if (SelectedPeriod != StandardDatePeriods.Custom
+            && StandardDatePeriods.Range(SelectedPeriod, DateTime.Today) is { } range
+            && (range.From != FromDate.Date || range.To != ToDate.Date))
+        {
+            SelectedPeriod = StandardDatePeriods.Custom;   // OnSelectedPeriodChanged tự ghi store
+            return;
+        }
+        RememberDateRange();
+    }
+
+    private void RememberDateRange()
+    {
+        if (!_dateRangeReady) return;
+        _dateRangeStore.Remember(DateRangeFilterKeys.Accounting, SelectedPeriod, FromDate, ToDate,
+            StandardDatePeriods.Range, StandardDatePeriods.Custom);
+    }
+
+    private void RestoreDateRange()
+    {
+        if (_dateRangeStore.Recall(DateRangeFilterKeys.Accounting, StandardDatePeriods.Range) is { } saved)
+        {
+            _applyingPeriod = true;
+            SelectedPeriod  = saved.Period ?? StandardDatePeriods.Custom;
+            FromDate        = saved.From ?? DateTime.Today;
+            ToDate          = saved.To   ?? DateTime.Today;
+            _applyingPeriod = false;
+        }
+        _dateRangeReady = true;
     }
 
     private bool FilterEntry(object obj)
@@ -264,6 +283,17 @@ public partial class AccountingViewModel : ViewModelBase
         if (window.ShowDialog() != true) return;
 
         _navigationService.NavigateTo(NavigationRoutes.Accounting.CashLedgerDetailReport, window.BuildFilter());
+    }
+
+    // 2026-12-26 — nút "Số dư ban đầu": nhập Số tồn quỹ tiền mặt ban đầu; Cất xong nạp lại để Tồn quỹ
+    // và số dư từng dòng tính theo số mới.
+    [RelayCommand]
+    private async Task OpenInitialBalanceAsync()
+    {
+        var window = _initialBalanceWindowFactory();
+        window.Owner = Application.Current.MainWindow;
+        if (window.ShowDialog() == true)
+            await LoadAsync(CancellationToken.None);
     }
 
     [RelayCommand]

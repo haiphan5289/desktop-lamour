@@ -10,6 +10,7 @@ using DesktopLamour.Features.HomePage.Employees.Domain.UseCases;
 using DesktopLamour.Features.HomePage.Sales.Domain.UseCases;
 using DesktopLamour.Features.HomePage.Sales.Views;
 using DesktopLamour.Shared.Controls;
+using DesktopLamour.Shared.Services;
 using Microsoft.Extensions.Logging;
 
 namespace DesktopLamour.Features.HomePage.Accounting.ViewModels;
@@ -75,13 +76,16 @@ public partial class BulkCustomerReceiptSearchViewModel : ViewModelBase
         IGetEmployeesUseCase              getEmployees,
         IGetSalesOrderByIdUseCase         getSalesOrderById,
         Func<SalesOrderWindow>            salesOrderWindowFactory,
+        IDateRangeFilterStore             dateRangeStore,
         ILogger<BulkCustomerReceiptSearchViewModel> logger)
     {
+        _dateRangeStore          = dateRangeStore;
         _getOutstanding          = getOutstanding;
         _getEmployees            = getEmployees;
         _getSalesOrderById       = getSalesOrderById;
         _salesOrderWindowFactory = salesOrderWindowFactory;
         _logger                  = logger;
+        RestoreDateRange();
     }
 
     // "Số chứng từ" trên lưới bấm được — mở lại đúng hóa đơn gốc (chỉ xem), không đụng lựa chọn
@@ -128,30 +132,62 @@ public partial class BulkCustomerReceiptSearchViewModel : ViewModelBase
         await LoadAsync(ct);
     }
 
+    // ── Kỳ / Từ / Đến — 2026-12-26: nhớ lựa chọn tới khi tắt app (IDateRangeFilterStore). ─────────
+    // Đã chọn ngày → mở lại popup vẫn giữ đúng ngày đó; chưa chọn (hoặc chọn Kỳ có sẵn) → tính lại
+    // theo hôm nay. "Ngày thu tiền" (CollectionDate) cố ý KHÔNG nhớ — luôn là hôm nay.
+    private readonly IDateRangeFilterStore _dateRangeStore;
+    private bool _applyingPeriod;
+    private bool _dateRangeReady;
+
     // Preset chỉ tính lại From/To client-side, không tự gọi BE — người dùng vẫn bấm "Lấy dữ liệu".
     partial void OnSelectedPeriodChanged(string value)
     {
-        var today = DateTime.Today;
-        switch (value)
+        if (StandardDatePeriods.Range(value, DateTime.Today) is { } range)
         {
-            case "Hôm nay":
-                FromDate = today; ToDate = today;
-                break;
-            case "Hôm qua":
-                FromDate = today.AddDays(-1); ToDate = today.AddDays(-1);
-                break;
-            case "Tuần này":
-                FromDate = today.AddDays(-(int)today.DayOfWeek + (today.DayOfWeek == DayOfWeek.Sunday ? -6 : 1));
-                ToDate   = today;
-                break;
-            case "Đầu tháng đến hiện tại":
-                FromDate = new DateTime(today.Year, today.Month, 1);
-                ToDate   = today;
-                break;
-            case "Tùy chọn":
-            default:
-                break;
+            var wasApplying = _applyingPeriod;
+            _applyingPeriod = true;
+            FromDate = range.From;
+            ToDate   = range.To;
+            _applyingPeriod = wasApplying;
         }
+        RememberDateRange();
+    }
+
+    // Tự chỉnh Từ/Đến lệch khỏi Kỳ → Kỳ chuyển "Tùy chọn".
+    partial void OnFromDateChanged(DateTime value) => OnDateRangeEdited();
+    partial void OnToDateChanged(DateTime value)   => OnDateRangeEdited();
+
+    private void OnDateRangeEdited()
+    {
+        if (_applyingPeriod) return;
+        if (SelectedPeriod != StandardDatePeriods.Custom
+            && StandardDatePeriods.Range(SelectedPeriod, DateTime.Today) is { } range
+            && (range.From != FromDate.Date || range.To != ToDate.Date))
+        {
+            SelectedPeriod = StandardDatePeriods.Custom;
+            return;
+        }
+        RememberDateRange();
+    }
+
+    private void RememberDateRange()
+    {
+        if (!_dateRangeReady) return;
+        _dateRangeStore.Remember(DateRangeFilterKeys.BulkReceiptSearch, SelectedPeriod, FromDate, ToDate,
+            StandardDatePeriods.Range, StandardDatePeriods.Custom);
+    }
+
+    private void RestoreDateRange()
+    {
+        if (_dateRangeStore.Recall(DateRangeFilterKeys.BulkReceiptSearch, StandardDatePeriods.Range) is { } saved)
+        {
+            _applyingPeriod = true;
+            SelectedPeriod  = saved.Period ?? StandardDatePeriods.Custom;
+            FromDate        = saved.From ?? DateTime.Today;
+            ToDate          = saved.To   ?? DateTime.Today;
+            _applyingPeriod = false;
+        }
+        _dateRangeReady = true;
     }
 
     partial void OnAreAllSelectedChanged(bool value)

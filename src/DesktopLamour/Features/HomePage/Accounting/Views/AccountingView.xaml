@@ -177,6 +177,11 @@
                                     Style="{StaticResource AppButton.Secondary.Medium}"
                                     Command="{Binding SendZaloCommand}"
                                     Margin="0,0,8,0"/>
+                <!-- 2026-12-26: nhập Số tồn quỹ tiền mặt ban đầu (trước đây gõ cứng trong BE). -->
+                <controls:AppButton Content="💰 Số dư ban đầu"
+                                    Style="{StaticResource AppButton.Secondary.Medium}"
+                                    Command="{Binding OpenInitialBalanceCommand}"
+                                    Margin="0,0,8,0"/>
                 <!-- 2026-10-02: 4 báo cáo Quỹ như MISA; mới làm "Sổ kế toán chi tiết quỹ tiền mặt", 3 mục còn
                      lại chờ mẫu nên để mờ. Dùng chung AddButton_Click để mở menu ngay dưới nút. -->
                 <controls:AppButton Content="📊 Báo cáo ▾"
@@ -642,52 +647,61 @@
 
             <!-- 2026-09-29 (khớp dòng tổng cuối lưới ảnh mẫu MISA): "Tổng thu" nằm dưới cột Số chứng từ,
                  "Tổng chi" dưới cột Diễn giải, ô tổng dưới cột Số tiền (cộng cả thu lẫn chi, như MISA).
-                 Các cột dưới dùng đúng bề rộng cột lưới (130+130 | 170 | 250 | 130) nên thẳng cột khi
-                 chưa kéo giãn cột/cuộn ngang. Tính trên các dòng ĐANG HIỂN THỊ sau lọc
-                 (AccountingViewModel.RecalculateFooterTotals) — khớp "Xuất khẩu" chỉ xuất dòng đang hiển thị. -->
+                 Tính trên các dòng ĐANG HIỂN THỊ sau lọc (AccountingViewModel.RecalculateFooterTotals).
+                 2026-12-29: kẻ ô theo từng cột như "Chứng từ bán hàng" — footer cuộn ngang + đổi độ rộng
+                 theo cột lưới (Shared/Helpers/DataGridFooterSync, gắn ở AccountingView.xaml.cs).
+                 9 ColumnDefinitions phải cùng thứ tự với 9 cột của LedgerGrid. -->
             <Border Grid.Row="1"
+                    Background="{StaticResource AppColor.BackgroundSecondary}"
                     BorderBrush="{StaticResource AppColor.BorderThin}"
                     BorderThickness="1,0,1,1"
-                    Background="{StaticResource AppColor.BackgroundPrimary}"
-                    Padding="0,8"
                     Visibility="{Binding HasItems, Converter={StaticResource BoolToVisibilityConverter}}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="260"/>
-                        <ColumnDefinition Width="170"/>
-                        <ColumnDefinition Width="250"/>
-                        <ColumnDefinition Width="130"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <controls:AppLabel Grid.Column="0"
-                                       Text="{Binding VisibleLineCount, StringFormat='Số dòng = {0}'}"
-                                       Style="{StaticResource AppTypography.BodyCaption}"
-                                       Foreground="{StaticResource AppColor.TextSecondary}"
-                                       VerticalAlignment="Center" Margin="12,0,0,0"/>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <controls:AppLabel Text="Tổng thu:"
-                                           Style="{StaticResource AppTypography.BodyCaption}"
-                                           Foreground="{StaticResource AppColor.TextSecondary}"
-                                           VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <controls:AppLabel Text="{Binding TotalThu, Converter={StaticResource MoneyConverter}}"
+                <ScrollViewer x:Name="FooterScroll"
+                              HorizontalScrollBarVisibility="Hidden"
+                              VerticalScrollBarVisibility="Disabled"
+                              Focusable="False">
+                    <!-- Lề phải 40 > thanh cuộn dọc của lưới, để footer cuộn được tới cuối như lưới. -->
+                    <Grid Margin="0,0,40,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="130"/>  <!-- Ngày hạch toán -->
+                            <ColumnDefinition Width="130"/>  <!-- Ngày chứng từ -->
+                            <ColumnDefinition Width="170"/>  <!-- Số chứng từ -->
+                            <ColumnDefinition Width="250"/>  <!-- Diễn giải -->
+                            <ColumnDefinition Width="130"/>  <!-- Số tiền -->
+                            <ColumnDefinition Width="170"/>  <!-- Đối tượng -->
+                            <ColumnDefinition Width="290"/>  <!-- Lý do thu/chi -->
+                            <ColumnDefinition Width="130"/>  <!-- Ngày ghi sổ quỹ -->
+                            <ColumnDefinition Width="290"/>  <!-- Loại chứng từ -->
+                        </Grid.ColumnDefinitions>
+
+                        <controls:AppLabel Grid.Column="0" Grid.ColumnSpan="2"
+                                           Text="{Binding VisibleLineCount, StringFormat='Số dòng = {0}'}"
                                            Style="{StaticResource AppTypography.LabelSection}"
-                                           Foreground="{StaticResource AppColor.TextPrimary}"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-                        <controls:AppLabel Text="Tổng chi:"
-                                           Style="{StaticResource AppTypography.BodyCaption}"
-                                           Foreground="{StaticResource AppColor.TextSecondary}"
-                                           VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <controls:AppLabel Text="{Binding TotalChi, Converter={StaticResource MoneyConverter}}"
-                                           Style="{StaticResource AppTypography.LabelSection}"
-                                           Foreground="{StaticResource AppColor.TextPrimary}"/>
-                    </StackPanel>
-                    <controls:AppLabel Grid.Column="3"
-                                       Text="{Binding TotalAmount, Converter={StaticResource MoneyConverter}}"
-                                       Style="{StaticResource AppTypography.LabelSection}"
-                                       Foreground="{StaticResource AppColor.TextPrimary}"
-                                       HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                </Grid>
+                                           VerticalAlignment="Center"
+                                           Padding="6,10"/>
+
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right"
+                                    VerticalAlignment="Center" Margin="6,10">
+                            <TextBlock Text="Tổng thu: " VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding TotalThu, Converter={StaticResource MoneyConverter}}"
+                                       FontWeight="Bold" VerticalAlignment="Center"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right"
+                                    VerticalAlignment="Center" Margin="6,10">
+                            <TextBlock Text="Tổng chi: " VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding TotalChi, Converter={StaticResource MoneyConverter}}"
+                                       FontWeight="Bold" VerticalAlignment="Center"/>
+                        </StackPanel>
+
+                        <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="4"
+                                   Text="{Binding TotalAmount, Converter={StaticResource MoneyConverter}}"
+                                   FontWeight="Bold"
+                                   TextAlignment="Right"
+                                   VerticalAlignment="Center"
+                                   Padding="6,10"/>
+                    </Grid>
+                </ScrollViewer>
             </Border>
 
         </Grid>

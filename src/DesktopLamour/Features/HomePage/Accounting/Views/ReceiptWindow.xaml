@@ -80,8 +80,11 @@
         <!-- Form — Thông tin chung + Chứng từ                       -->
         <!-- ═══════════════════════════════════════════════════════ -->
         <!-- IsEnabled="{Binding IsEditable}" — khóa form khi chứng từ đã Ghi sổ (Confirmed), phải
-             bấm "Bỏ ghi" mới sửa lại được. Mirror WarehouseReceiptFormViewModel/SalesReturnWindow. -->
-        <Grid Grid.Row="2" Margin="16,12,16,0" IsEnabled="{Binding IsEditable}">
+             bấm "Bỏ ghi" mới sửa lại được. Mirror WarehouseReceiptFormViewModel/SalesReturnWindow.
+             2026-12-26: khóa TỪNG ô thay vì cả Grid này — IsEnabled cascade xuống cây con, mà link
+             hóa đơn ở "Tham chiếu" phải bấm được cả khi phiếu đang khóa (cùng cách
+             BulkCustomerReceiptWindow). -->
+        <Grid Grid.Row="2" Margin="16,12,16,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="16"/>
@@ -109,7 +112,7 @@
                     </Grid.RowDefinitions>
 
                     <!-- Đối tượng — 1 ô tìm kiếm chung (Khách hàng + Nhân viên), khớp ảnh mẫu MISA -->
-                    <Grid Grid.Row="0">
+                    <Grid Grid.Row="0" IsEnabled="{Binding IsEditable}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="120"/>
                             <ColumnDefinition Width="*"/>
@@ -125,7 +128,7 @@
                     </Grid>
 
                     <!-- Người nộp -->
-                    <Grid Grid.Row="2">
+                    <Grid Grid.Row="2" IsEnabled="{Binding IsEditable}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="120"/>
                             <ColumnDefinition Width="*"/>
@@ -138,7 +141,7 @@
                     </Grid>
 
                     <!-- Địa chỉ -->
-                    <Grid Grid.Row="4">
+                    <Grid Grid.Row="4" IsEnabled="{Binding IsEditable}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="120"/>
                             <ColumnDefinition Width="*"/>
@@ -151,7 +154,7 @@
                     </Grid>
 
                     <!-- Lý do nộp + nội dung chi tiết (tự điền theo lý do, sửa tay được) -->
-                    <Grid Grid.Row="6">
+                    <Grid Grid.Row="6" IsEnabled="{Binding IsEditable}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="120"/>
                             <ColumnDefinition Width="200"/>
@@ -192,6 +195,7 @@
                         <controls:AppSearchableComboBox Grid.Column="1"
                             ItemsSource="{Binding Employees}"
                             SelectedItem="{Binding SelectedCollectorEmployee, Mode=TwoWay}"
+                            IsEnabled="{Binding IsEditable}"
                             Placeholder="Chọn nhân viên"
                             IsNullable="True"
                             AddCommand="{Binding AddCollectorEmployeeCommand}"/>
@@ -201,15 +205,65 @@
                                                Style="{StaticResource AppTypography.LabelSection}"
                                                Margin="0,0,0,4"/>
                             <controls:AppTextField
-                                Text="{Binding Attachment, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                Text="{Binding Attachment, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                IsEnabled="{Binding IsEditable}"/>
                         </StackPanel>
 
+                        <!-- 2026-12-26 (khớp MISA): Đối tượng là Khách hàng → nút "…" chọn hóa đơn bán hàng
+                             còn nợ; hóa đơn đã gắn hiện dạng link (BH00005), bấm mở lại hóa đơn chỉ xem —
+                             link KHÔNG có IsEnabled nên vẫn bấm được khi phiếu đã khóa. Chưa gắn hóa đơn
+                             nào thì vẫn là ô chữ gõ tự do như cũ. -->
                         <StackPanel Grid.Column="5">
                             <controls:AppLabel Text="Tham chiếu"
                                                Style="{StaticResource AppTypography.LabelSection}"
                                                Margin="0,0,0,4"/>
-                            <controls:AppTextField
-                                Text="{Binding Reference, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <controls:AppTextField Grid.Column="0"
+                                    Text="{Binding Reference, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    IsEnabled="{Binding IsEditable}"
+                                    Visibility="{Binding HasReferenceOrders, Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
+
+                                <Border Grid.Column="0"
+                                        BorderBrush="{StaticResource AppColor.BorderThin}" BorderThickness="1"
+                                        CornerRadius="4" Padding="8,4" MinHeight="40" MaxHeight="60"
+                                        Background="{StaticResource AppColor.BackgroundPrimary}"
+                                        Visibility="{Binding HasReferenceOrders, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" VerticalAlignment="Center">
+                                        <ItemsControl ItemsSource="{Binding ReferenceOrders}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel Orientation="Horizontal"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Command="{Binding DataContext.OpenSalesOrderCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding SalesOrderId}"
+                                                            ToolTip="Mở chứng từ bán hàng"
+                                                            Background="Transparent" BorderThickness="0" Cursor="Hand"
+                                                            Padding="0" Margin="0,2,10,2">
+                                                        <TextBlock Text="{Binding DocumentNumber}"
+                                                                   Foreground="{StaticResource AppColor.TextBrand}"
+                                                                   TextDecorations="Underline"/>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </Border>
+
+                                <controls:AppButton Grid.Column="1" Content="…"
+                                                    Style="{StaticResource AppButton.Secondary.Medium}"
+                                                    Command="{Binding PickReferenceOrdersCommand}"
+                                                    ToolTip="Chọn chứng từ bán hàng của khách hàng"
+                                                    Margin="6,0,0,0" MinWidth="40"
+                                                    Visibility="{Binding IsCustomerPartner, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            </Grid>
                         </StackPanel>
                     </Grid>
 
@@ -218,6 +272,7 @@
 
             <!-- ── Right: Chứng từ ── -->
             <Border Grid.Column="2"
+                    IsEnabled="{Binding IsEditable}"
                     Padding="14,12"
                     BorderBrush="{StaticResource AppColor.BorderThin}"
                     BorderThickness="1"

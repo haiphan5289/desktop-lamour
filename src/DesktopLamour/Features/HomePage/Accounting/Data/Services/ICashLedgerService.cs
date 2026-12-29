@@ -15,4 +15,8 @@ public interface ICashLedgerService
     Task<CashLedgerDetailReportDto> GetDetailReportAsync(
         CashLedgerReportFilter filter,
         CancellationToken ct = default);
+
+    // 2026-12-26 — số tồn quỹ tiền mặt ban đầu (nút "Số dư ban đầu" trên màn Quỹ).
+    Task<CashInitialBalanceDto> GetInitialBalanceAsync(CancellationToken ct = default);
+    Task<CashInitialBalanceDto> UpdateInitialBalanceAsync(decimal amount, DateOnly cutoffDate, CancellationToken ct = default);
 }

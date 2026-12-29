@@ -30,10 +30,12 @@ public class TongHopTonKhoViewModelTests
         Mock.Of<INavigationService>(),
         _getSummary.Object,
         () => null!,
+        () => null!,
         Mock.Of<IGetWarehouseSettingsUseCase>(m => m.ExecuteAsync(default) == Task.FromResult<IEnumerable<WarehouseSetting>>(Array.Empty<WarehouseSetting>())),
         Mock.Of<IGetCategoriesUseCase>(m => m.ExecuteAsync(default) == Task.FromResult<IEnumerable<Category>>(Array.Empty<Category>())),
         Mock.Of<IGetProductUnitsUseCase>(m => m.ExecuteAsync(default) == Task.FromResult<IEnumerable<ProductUnit>>(Array.Empty<ProductUnit>())),
         Mock.Of<IGetProductsUseCase>(m => m.ExecuteAsync(default) == Task.FromResult<IEnumerable<Product>>(Array.Empty<Product>())),
+        new DesktopLamour.Shared.Services.DateRangeFilterStore(),
         Mock.Of<ILogger<TongHopTonKhoViewModel>>());
 
     private static InventorySummaryItem Item(

@@ -67,8 +67,20 @@ public class SalesOrderLineItem : INotifyPropertyChanged
     public string ProductName
     {
         get => _productName;
-        set { _productName = value; OnPropertyChanged(); }
+        set { _productName = value; OnPropertyChanged(); OnPropertyChanged(nameof(DisplayProductName)); }
     }
+
+    // 2026-12-18: tên hiển thị/in tuỳ chỉnh cho dòng này (vd "Khách bù thêm tiền"). CHỈ dùng lúc in
+    // preview — KHÔNG lưu BE, mở lại chứng từ sẽ về tên sản phẩm gốc. Rỗng = dùng ProductName.
+    private string? _printName;
+    public string? PrintName
+    {
+        get => _printName;
+        set { _printName = value; OnPropertyChanged(); OnPropertyChanged(nameof(DisplayProductName)); }
+    }
+
+    public string DisplayProductName =>
+        string.IsNullOrWhiteSpace(_printName) ? _productName : _printName.Trim();
 
     public int WarehouseId
     {
@@ -271,6 +283,7 @@ public class SalesOrderLineItem : INotifyPropertyChanged
         {
             _selectedProduct = value;
             OnPropertyChanged();
+            PrintName = null; // đổi sản phẩm → bỏ tên in tuỳ chỉnh cũ
 
             if (value is Product p && p.Code == TruCocProductCode)
             {

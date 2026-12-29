@@ -26,6 +26,7 @@ public partial class SalesOrderWindow : Window
     public SalesOrderWindow(SalesOrderViewModel viewModel)
     {
         InitializeComponent();
+        DesktopLamour.Shared.Helpers.DataGridFooterSync.Attach(LinesDataGrid, FooterScroll);
         ViewModel   = viewModel;
         DataContext = viewModel;
         viewModel.RequestClose += () => { if (IsVisible) DialogResult = true; };
@@ -97,4 +98,30 @@ public partial class SalesOrderWindow : Window
 
     private void CloseButton_Click(object sender, RoutedEventArgs e)
         => Close();
+
+    // 2026-12-18: ô sửa "Tên in" của cột Tên hàng (dòng đã có sản phẩm) — chỉ đổi tên hiển thị/in,
+    // không lưu BE. Gõ trùng tên sản phẩm gốc ⇒ bỏ tuỳ chỉnh.
+    private void PrintNameBox_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is TextBox tb && tb.Visibility == Visibility.Visible)
+        {
+            tb.Focus();
+            tb.SelectAll();
+        }
+    }
+
+    private void PrintNameBox_LostFocus(object sender, RoutedEventArgs e) => CommitPrintName(sender);
+
+    private void PrintNameBox_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Enter) CommitPrintName(sender);
+    }
+
+    private static void CommitPrintName(object sender)
+    {
+        if (sender is not TextBox { DataContext: DesktopLamour.Features.HomePage.Sales.Domain.Models.SalesOrderLineItem line } tb)
+            return;
+        var text = tb.Text.Trim();
+        line.PrintName = text.Length == 0 || text == line.ProductName ? null : text;
+    }
 }

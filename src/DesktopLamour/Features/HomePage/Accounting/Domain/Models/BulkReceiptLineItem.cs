@@ -22,6 +22,7 @@ public partial class BulkReceiptLineItem : ObservableObject
     public decimal  GrandTotal     { get; }
     public string?  PaymentTerms   { get; }
     public DateTime? PaymentDueDate { get; }
+    public string?  EmployeeName   { get; }
 
     // Gán 1 lần lúc Initialize() từ TK Nợ/TK Có chọn ở popup tìm kiếm — chỉ để hiển thị trên grid
     // (khớp ảnh mẫu MISA có cột TK Nợ/TK Có), không phải field cho sửa riêng từng dòng.
@@ -43,6 +44,7 @@ public partial class BulkReceiptLineItem : ObservableObject
         GrandTotal      = source.GrandTotal;
         PaymentTerms    = source.PaymentTerms;
         PaymentDueDate  = source.PaymentDueDate;
+        EmployeeName    = source.EmployeeName;
         _amount         = source.RemainingAmount;
     }
 
@@ -65,6 +67,7 @@ public partial class BulkReceiptLineItem : ObservableObject
         GrandTotal      = order.GrandTotal;
         PaymentTerms    = order.PaymentTerms;
         PaymentDueDate  = order.PaymentDueDate;
+        EmployeeName    = order.EmployeeName;
         _amount         = currentAmount;
     }
 }

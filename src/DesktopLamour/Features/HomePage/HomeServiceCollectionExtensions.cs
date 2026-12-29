@@ -408,10 +408,16 @@ public static class HomeServiceCollectionExtensions
         services.AddTransient<BulkCustomerReceiptSearchViewModel>();
         services.AddTransient<BulkCustomerReceiptWindow>();
         services.AddTransient<BulkCustomerReceiptViewModel>();
+        services.AddTransient<ReceiptSalesOrderPickerWindow>();
+        services.AddTransient<ReceiptSalesOrderPickerViewModel>();
+        services.AddTransient<CashInitialBalanceWindow>();
+        services.AddTransient<CashInitialBalanceViewModel>();
 
         // ── Accounting: UseCases ─────────────────────────────────────────────────
         services.AddTransient<IGetCashLedgerUseCase, GetCashLedgerUseCase>();
         services.AddTransient<IGetCashLedgerDetailReportUseCase, GetCashLedgerDetailReportUseCase>();
+        services.AddTransient<IGetCashInitialBalanceUseCase, GetCashInitialBalanceUseCase>();
+        services.AddTransient<IUpdateCashInitialBalanceUseCase, UpdateCashInitialBalanceUseCase>();
         services.AddTransient<IGetReceiptsUseCase, GetReceiptsUseCase>();
         services.AddTransient<IGetReceiptByIdUseCase, GetReceiptByIdUseCase>();
         services.AddTransient<ICreateReceiptUseCase, CreateReceiptUseCase>();
@@ -433,6 +439,8 @@ public static class HomeServiceCollectionExtensions
         services.AddTransient<IUnconfirmPaymentUseCase, UnconfirmPaymentUseCase>();
         services.AddTransient<ISetPaymentTreoUseCase, SetPaymentTreoUseCase>();
         services.AddSingleton<ILastUsedPaymentAccountsStore, LastUsedPaymentAccountsStore>();
+        // 2026-12-26: nhớ Kỳ / Từ / Đến của mọi màn lọc theo ngày (tới khi tắt app).
+        services.AddSingleton<DesktopLamour.Shared.Services.IDateRangeFilterStore, DesktopLamour.Shared.Services.DateRangeFilterStore>();
 
         // ── Accounting: Service + typed HttpClient ───────────────────────────────
         services.AddHttpClient<ICashLedgerService, CashLedgerService>(client =>
@@ -459,11 +467,13 @@ public static class HomeServiceCollectionExtensions
         // ── Accounting: Window factory ───────────────────────────────────────────
         services.AddTransient<Func<ReceiptWindow>>(sp => () => sp.GetRequiredService<ReceiptWindow>());
         services.AddTransient<Func<CashLedgerReportFilterWindow>>(sp => () => sp.GetRequiredService<CashLedgerReportFilterWindow>());
+        services.AddTransient<Func<CashInitialBalanceWindow>>(sp => () => sp.GetRequiredService<CashInitialBalanceWindow>());
         services.AddTransient<Func<PaymentWindow>>(sp => () => sp.GetRequiredService<PaymentWindow>());
         services.AddTransient<Func<PaymentPrintWindow>>(sp => () => sp.GetRequiredService<PaymentPrintWindow>());
         services.AddTransient<Func<ReceiptPrintWindow>>(sp => () => sp.GetRequiredService<ReceiptPrintWindow>());
         services.AddTransient<Func<BulkCustomerReceiptSearchWindow>>(sp => () => sp.GetRequiredService<BulkCustomerReceiptSearchWindow>());
         services.AddTransient<Func<BulkCustomerReceiptWindow>>(sp => () => sp.GetRequiredService<BulkCustomerReceiptWindow>());
+        services.AddTransient<Func<ReceiptSalesOrderPickerWindow>>(sp => () => sp.GetRequiredService<ReceiptSalesOrderPickerWindow>());
 
         // ── Warehouse: Views + ViewModels ────────────────────────────────────────
         services.AddTransient<TongHopTonKhoView>();

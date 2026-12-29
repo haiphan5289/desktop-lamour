@@ -60,6 +60,25 @@ public sealed class CashLedgerService : ICashLedgerService
             ?? new CashLedgerDetailReportDto();
     }
 
+    public async Task<CashInitialBalanceDto> GetInitialBalanceAsync(CancellationToken ct = default)
+    {
+        SetBearerToken();
+        var response = await _httpClient.GetAsync("/api/v1/accounting/cash-initial-balance", ct);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<CashInitialBalanceDto>(ct) ?? new CashInitialBalanceDto();
+    }
+
+    public async Task<CashInitialBalanceDto> UpdateInitialBalanceAsync(decimal amount, DateOnly cutoffDate, CancellationToken ct = default)
+    {
+        _logger.LogInformation("Updating cash initial balance → {Amount} @ {Cutoff}", amount, cutoffDate);
+        SetBearerToken();
+        var response = await _httpClient.PutAsJsonAsync("/api/v1/accounting/cash-initial-balance",
+            new UpdateCashInitialBalanceRequestDto { Amount = amount, CutoffDate = cutoffDate }, ct);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<CashInitialBalanceDto>(ct)
+            ?? throw new InvalidOperationException("Empty response from update cash initial balance endpoint.");
+    }
+
     private void SetBearerToken()
     {
         var token = _tokenStorage.GetToken();

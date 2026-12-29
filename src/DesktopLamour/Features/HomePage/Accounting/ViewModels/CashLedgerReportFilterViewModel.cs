@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using DesktopLamour.Core.ViewModels;
 using DesktopLamour.Features.HomePage.AccountSettings.Domain.UseCases;
 using DesktopLamour.Features.HomePage.Accounting.Domain.Models;
+using DesktopLamour.Shared.Services;
 using Microsoft.Extensions.Logging;
 
 namespace DesktopLamour.Features.HomePage.Accounting.ViewModels;
@@ -26,7 +27,7 @@ public partial class CashLedgerReportFilterViewModel : ViewModelBase
     private bool _applyingPeriod;
 
     [ObservableProperty] private bool      _isLoading;
-    [ObservableProperty] private bool      _dialogResult;
+    [ObservableProperty] private bool?      _dialogResult;   // null = hộp đang mở; phải khác false mặc định, nếu không "Hủy bỏ" gán false không bắn PropertyChanged → hộp không đóng
     [ObservableProperty] private bool      _hasError;
     [ObservableProperty] private string    _errorMessage = string.Empty;
     [ObservableProperty] private string    _selectedPeriod = CashLedgerReportPeriods.ThisMonth;
@@ -41,11 +42,31 @@ public partial class CashLedgerReportFilterViewModel : ViewModelBase
 
     public CashLedgerReportFilterViewModel(
         IGetAccountSettingsUseCase getAccountSettings,
+        IDateRangeFilterStore      dateRangeStore,
         ILogger<CashLedgerReportFilterViewModel> logger)
     {
         _getAccountSettings = getAccountSettings;
+        _dateRangeStore     = dateRangeStore;
         _logger             = logger;
         ApplyPeriod(SelectedPeriod);
+        RestoreDateRange();
+    }
+
+    // 2026-12-26 — nhớ Kỳ/Từ/Đến đã bấm "Đồng ý" tới khi tắt app (IDateRangeFilterStore): mở báo cáo
+    // lần sau vẫn đúng ngày đã chọn; Kỳ có sẵn (Tháng này...) thì tính lại theo hôm nay.
+    private readonly IDateRangeFilterStore _dateRangeStore;
+    private static (DateTime From, DateTime To)? PeriodRange(string? period, DateTime today)
+        => period is null ? null : CashLedgerReportPeriods.Range(period, today);
+
+    private void RestoreDateRange()
+    {
+        if (_dateRangeStore.Recall(DateRangeFilterKeys.CashLedgerReport, PeriodRange) is not { } saved) return;
+        var wasApplying = _applyingPeriod;
+        _applyingPeriod = true;
+        SelectedPeriod  = saved.Period ?? CashLedgerReportPeriods.Custom;
+        FromDate        = saved.From;
+        ToDate          = saved.To;
+        _applyingPeriod = wasApplying;
     }
 
     // Gọi TRƯỚC khi ShowDialog để hộp mở lại đúng tham số đang xem.
@@ -159,6 +180,8 @@ public partial class CashLedgerReportFilterViewModel : ViewModelBase
         {
             HasError = true; ErrorMessage = "Vui lòng chọn ít nhất một tài khoản."; return;
         }
+        _dateRangeStore.Remember(DateRangeFilterKeys.CashLedgerReport, SelectedPeriod, FromDate, ToDate,
+            PeriodRange, CashLedgerReportPeriods.Custom);
         DialogResult = true;
     }
 

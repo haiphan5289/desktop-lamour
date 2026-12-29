@@ -17,6 +17,7 @@ public partial class ReceiptWindow : Window
         InitializeComponent();
         ViewModel   = viewModel;
         DataContext = viewModel;
+        viewModel.HostWindow = this;
         viewModel.RequestClose += Close;
     }
 

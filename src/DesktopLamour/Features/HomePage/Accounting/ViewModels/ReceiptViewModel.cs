@@ -12,9 +12,12 @@ using DesktopLamour.Features.HomePage.Accounting.Views;
 using DesktopLamour.Features.HomePage.Customers.Domain.UseCases;
 using DesktopLamour.Features.HomePage.Employees.Domain.UseCases;
 using DesktopLamour.Features.HomePage.Employees.Views;
+using DesktopLamour.Features.HomePage.Sales.Domain.UseCases;
+using DesktopLamour.Features.HomePage.Sales.Views;
 using DesktopLamour.Shared.Controls;
 using DesktopLamour.Shared.Converters;
 using Microsoft.Extensions.Logging;
+using Customer = DesktopLamour.Features.HomePage.Customers.Domain.Models.Customer;
 
 namespace DesktopLamour.Features.HomePage.Accounting.ViewModels;
 
@@ -38,7 +41,20 @@ public partial class ReceiptViewModel : ViewModelBase
     private readonly IGetAccountSettingsUseCase _getAccountSettings;
     private readonly Func<EmployeeFormWindow> _employeeFormWindowFactory;
     private readonly Func<ReceiptPrintWindow> _printWindowFactory;
+    // 2026-12-26 — "Tham chiếu" gắn hóa đơn bán hàng (khớp MISA): chọn khách → bấm "…" ra các hóa đơn
+    // còn nợ của khách để tick; mỗi số BH hiện dạng link mở lại hóa đơn (chỉ xem). Cross-feature
+    // Accounting → Sales giống BulkCustomerReceiptViewModel.
+    private readonly IGetOutstandingSalesOrdersUseCase _getOutstandingOrders;
+    private readonly IGetSalesOrdersByIdsUseCase       _getSalesOrdersByIds;
+    private readonly IGetSalesOrderByIdUseCase         _getSalesOrderById;
+    private readonly Func<SalesOrderWindow>            _salesOrderWindowFactory;
+    private readonly Func<ReceiptSalesOrderPickerWindow> _pickerWindowFactory;
     private readonly ILogger<ReceiptViewModel> _logger;
+
+    // Cửa sổ đang chứa ViewModel (ReceiptWindow tự gán) — popup con lấy làm Owner để căn giữa đúng
+    // cửa sổ phiếu (cùng lý do BulkCustomerReceiptViewModel.HostWindow).
+    public Window? HostWindow { get; set; }
+    private Window? PopupOwner => HostWindow is { IsVisible: true } ? HostWindow : Application.Current.MainWindow;
 
     // ── State ──────────────────────────────────────────────────────────────
     [ObservableProperty] private bool    _isBusy;
@@ -58,6 +74,21 @@ public partial class ReceiptViewModel : ViewModelBase
     [ObservableProperty] private ISearchableItem? _selectedCollectorEmployee;
     [ObservableProperty] private string? _attachment;
     [ObservableProperty] private string? _reference;
+
+    // Các hóa đơn bán hàng đang gắn vào phiếu (lấy từ dòng hạch toán có SalesOrderId + Số tiền ≠ 0) —
+    // hiện thay ô chữ Tham chiếu, mỗi số là 1 link. Không có hóa đơn nào thì ô Tham chiếu vẫn là ô chữ
+    // gõ tự do như cũ.
+    public ObservableCollection<ReceiptReferenceLink> ReferenceOrders { get; } = new();
+    [ObservableProperty] private bool _hasReferenceOrders;
+    // Chuỗi Tham chiếu do chính bộ chọn hóa đơn ghi ra lần gần nhất — bỏ hết hóa đơn thì chỉ xoá ô
+    // Tham chiếu nếu nó vẫn còn đúng chuỗi đó (không xoá chữ người dùng tự gõ).
+    private string? _generatedReference;
+    // PopulateFormFromCurrent gán SelectedPartner khi Entries còn là dòng của phiếu trước — chặn
+    // OnSelectedPartnerChanged gỡ nhầm link hóa đơn lúc đó.
+    private bool _isPopulating;
+
+    public bool IsCustomerPartner => SelectedPartner is Customer;
+    private bool CanPickReference => IsEditable && SelectedPartner is Customer;
 
     // ── Chứng từ ──────────────────────────────────────────────────────────
     [ObservableProperty] private DateTime _accountingDate = DateTime.Today;
@@ -93,6 +124,7 @@ public partial class ReceiptViewModel : ViewModelBase
         SaveCommand.NotifyCanExecuteChanged();
         ToggleConfirmCommand.NotifyCanExecuteChanged();
         DeleteCommand.NotifyCanExecuteChanged();
+        PickReferenceOrdersCommand.NotifyCanExecuteChanged();
     }
 
     // CanExecute cho NavigatePrev/NavigateNextCommand — WPF tự disable (mờ) nút khi đang ở
@@ -188,6 +220,9 @@ public partial class ReceiptViewModel : ViewModelBase
             // Gõ số tiền vào 1 dòng trống → lúc đó mới tự điền dòng ấy.
             if (e.PropertyName == nameof(ReceiptEntryItem.Amount) && entry.Amount != 0 && IsEditable)
                 ApplyEntryDefaults(entry);
+            // Xoá Số tiền của dòng gắn hóa đơn = bỏ hóa đơn đó khỏi Tham chiếu (dòng 0đ không gửi lên BE).
+            if (e.PropertyName == nameof(ReceiptEntryItem.Amount) && entry.SalesOrderId.HasValue)
+                RebuildReferenceOrders();
             RecalculateTotals();
         };
     }
@@ -209,6 +244,11 @@ public partial class ReceiptViewModel : ViewModelBase
         IGetAccountSettingsUseCase getAccountSettings,
         Func<EmployeeFormWindow> employeeFormWindowFactory,
         Func<ReceiptPrintWindow> printWindowFactory,
+        IGetOutstandingSalesOrdersUseCase getOutstandingOrders,
+        IGetSalesOrdersByIdsUseCase       getSalesOrdersByIds,
+        IGetSalesOrderByIdUseCase         getSalesOrderById,
+        Func<SalesOrderWindow>            salesOrderWindowFactory,
+        Func<ReceiptSalesOrderPickerWindow> pickerWindowFactory,
         ILogger<ReceiptViewModel> logger)
     {
         _getReceipts               = getReceipts;
@@ -224,6 +264,11 @@ public partial class ReceiptViewModel : ViewModelBase
         _getAccountSettings        = getAccountSettings;
         _employeeFormWindowFactory = employeeFormWindowFactory;
         _printWindowFactory        = printWindowFactory;
+        _getOutstandingOrders      = getOutstandingOrders;
+        _getSalesOrdersByIds       = getSalesOrdersByIds;
+        _getSalesOrderById         = getSalesOrderById;
+        _salesOrderWindowFactory   = salesOrderWindowFactory;
+        _pickerWindowFactory       = pickerWindowFactory;
         _logger                    = logger;
 
         Entries.CollectionChanged += (_, _) => RecalculateTotals();
@@ -495,6 +540,9 @@ public partial class ReceiptViewModel : ViewModelBase
     // chạy migration AddReceiptDefaultCreditAccount1388) thì ô để trống.
     private const string DefaultDebitAccountCode  = "1111";
     private const string DefaultCreditAccountCode = "1388";
+    // Dòng thu tiền theo hóa đơn bán hàng ghi Có 131 (Phải thu của khách hàng) — giống phiếu thu
+    // hàng loạt; danh mục chưa có 131 thì rơi về TK Có mặc định.
+    private const string ReceivableAccountCode    = "131";
 
     private ISearchableItem? FindAccountByCode(string code) =>
         AccountSettings.FirstOrDefault(a => string.Equals(a.Code, code, StringComparison.OrdinalIgnoreCase));
@@ -514,7 +562,146 @@ public partial class ReceiptViewModel : ViewModelBase
     private void RemoveEntry(ReceiptEntryItem entry)
     {
         Entries.Remove(entry);
+        if (entry.SalesOrderId.HasValue) RebuildReferenceOrders();
         RecalculateTotals();
+    }
+
+    // ── Tham chiếu — hóa đơn bán hàng ─────────────────────────────────────
+
+    // "…" cạnh Tham chiếu: hóa đơn còn nợ của khách đang chọn → tick → mỗi hóa đơn 1 dòng hạch toán
+    // (Có 131, Số tiền = số còn nợ, sửa tay được). BE kiểm lại đúng khách + không thu quá số còn nợ.
+    [RelayCommand(CanExecute = nameof(CanPickReference))]
+    private async Task PickReferenceOrdersAsync(CancellationToken ct = default)
+    {
+        if (SelectedPartner is not Customer customer) return;
+
+        HasError = false;
+        List<OutstandingSalesOrderDto> orders;
+        IsBusy = true;
+        try
+        {
+            orders = (await _getOutstandingOrders.ExecuteForCustomerAsync(customer.Id, ct)).ToList();
+
+            // Phiếu đang sửa: BE trả số còn nợ ĐÃ trừ phần chính phiếu này thu → cộng lại; hóa đơn đã
+            // được phiếu này thu đủ (không còn trong danh sách còn nợ) thì nạp lại theo id.
+            var savedLinked = (CurrentReceipt?.Entries ?? new List<ReceiptEntryDto>())
+                .Where(e => e.SalesOrderId.HasValue)
+                .GroupBy(e => e.SalesOrderId!.Value)
+                .ToDictionary(g => g.Key, g => g.Sum(e => e.Amount));
+            var missingIds = savedLinked.Keys.Where(id => orders.All(o => o.SalesOrderId != id)).ToList();
+            if (missingIds.Count > 0)
+                orders.AddRange((await _getSalesOrdersByIds.ExecuteAsync(missingIds, ct))
+                    .Where(o => o.CustomerId == customer.Id));
+            foreach (var order in orders)
+                if (savedLinked.TryGetValue(order.SalesOrderId, out var own)) order.RemainingAmount += own;
+            orders = orders.OrderBy(o => o.AccountingDate).ThenBy(o => o.DocumentNumber).ToList();
+        }
+        catch (OperationCanceledException) { return; }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to load outstanding sales orders of customer {Id}", customer.Id);
+            HasError     = true;
+            ErrorMessage = $"Không tải được danh sách chứng từ bán hàng: {ex.Message}";
+            return;
+        }
+        finally { IsBusy = false; }
+
+        var linkedIds = ReferenceOrders.Select(r => r.SalesOrderId).ToHashSet();
+        var window = _pickerWindowFactory();
+        window.Owner = PopupOwner;
+        window.ViewModel.Initialize(customer.Name, orders, linkedIds);
+        if (window.ShowDialog() != true) return;
+
+        ApplyReferenceSelection(window.ViewModel.SelectedItems);
+    }
+
+    private void ApplyReferenceSelection(IReadOnlyList<OutstandingSalesOrderCheckItem> selected)
+    {
+        var selectedIds = selected.Select(s => s.SalesOrderId).ToHashSet();
+
+        // Hóa đơn bị bỏ tick → bỏ luôn dòng hạch toán của nó.
+        foreach (var entry in Entries.Where(e => e.SalesOrderId.HasValue && !selectedIds.Contains(e.SalesOrderId.Value)).ToList())
+            Entries.Remove(entry);
+
+        // Hóa đơn mới tick → điền vào dòng trống đầu tiên (hết dòng trống thì thêm dòng). Hóa đơn đã có
+        // dòng thì giữ nguyên số tiền người dùng đã sửa.
+        var creditAccount = FindAccountByCode(ReceivableAccountCode) ?? FindAccountByCode(DefaultCreditAccountCode);
+        foreach (var order in selected)
+        {
+            var existing = Entries.FirstOrDefault(e => e.SalesOrderId == order.SalesOrderId);
+            if (existing is not null)
+            {
+                if (existing.Amount == 0) existing.Amount = order.RemainingAmount;
+                continue;
+            }
+
+            var entry = Entries.FirstOrDefault(e => e.Amount == 0 && e.SalesOrderId is null);
+            if (entry is null)
+            {
+                AddEntry();
+                entry = Entries[^1];
+            }
+            entry.SalesOrderId             = order.SalesOrderId;
+            entry.SalesOrderDocumentNumber = order.DocumentNumber;
+            entry.Description              = $"Thu tiền hóa đơn {order.DocumentNumber}";
+            entry.SelectedCreditAccount    = creditAccount;
+            entry.Amount                   = order.RemainingAmount;   // kích ApplyEntryDefaults: TK Nợ, Đối tượng
+        }
+
+        RebuildReferenceOrders();
+        RecalculateTotals();
+    }
+
+    // Dựng lại link Tham chiếu từ các dòng hạch toán; đồng bộ chuỗi Reference gửi lên BE (để màn Quỹ /
+    // bản in vẫn thấy "BH00005, BH00007").
+    private void RebuildReferenceOrders()
+    {
+        var links = Entries
+            .Where(e => e.SalesOrderId.HasValue && e.Amount != 0)
+            .GroupBy(e => e.SalesOrderId!.Value)
+            .Select(g => new ReceiptReferenceLink(g.Key, g.First().SalesOrderDocumentNumber ?? $"#{g.Key}"))
+            .ToList();
+
+        ReferenceOrders.Clear();
+        foreach (var link in links) ReferenceOrders.Add(link);
+        HasReferenceOrders = links.Count > 0;
+
+        if (links.Count > 0)
+        {
+            _generatedReference = string.Join(", ", links.Select(l => l.DocumentNumber));
+            Reference           = _generatedReference;
+        }
+        else if (_generatedReference is not null)
+        {
+            if (Reference == _generatedReference) Reference = null;
+            _generatedReference = null;
+        }
+    }
+
+    // Bấm 1 số BH ở Tham chiếu → mở lại đúng hóa đơn gốc, chỉ xem (giống BulkCustomerReceiptViewModel).
+    [RelayCommand]
+    private async Task OpenSalesOrderAsync(int salesOrderId, CancellationToken ct = default)
+    {
+        try
+        {
+            var order = await _getSalesOrderById.ExecuteAsync(salesOrderId, ct);
+            if (order is null)
+            {
+                MessageBox.Show("Không tìm thấy chứng từ bán hàng này (có thể đã bị xóa).", "Không tìm thấy",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var window = _salesOrderWindowFactory();
+            window.Owner = PopupOwner;
+            window.Initialize(order, isReadOnly: true);
+            window.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not open sales order {Id} from receipt Tham chiếu link", salesOrderId);
+            MessageBox.Show(ex.Message, "Không thể mở chứng từ", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     [RelayCommand]
@@ -561,6 +748,17 @@ public partial class ReceiptViewModel : ViewModelBase
 
     partial void OnSelectedPartnerChanged(ISearchableItem? value)
     {
+        OnPropertyChanged(nameof(IsCustomerPartner));
+        PickReferenceOrdersCommand.NotifyCanExecuteChanged();
+
+        // Đổi đối tượng → hóa đơn đã gắn là của khách cũ, gỡ hết (BE cũng chặn nếu lọt).
+        if (!_isPopulating && Entries.Any(e => e.SalesOrderId.HasValue))
+        {
+            foreach (var entry in Entries.Where(e => e.SalesOrderId.HasValue).ToList())
+                Entries.Remove(entry);
+            RebuildReferenceOrders();
+        }
+
         if (value is null) return;
 
         PayerName = value.Name;
@@ -595,6 +793,9 @@ public partial class ReceiptViewModel : ViewModelBase
         SelectedCollectorEmployee = null;
         Attachment                = null;
         Reference                 = null;
+        _generatedReference       = null;
+        ReferenceOrders.Clear();
+        HasReferenceOrders        = false;
         AccountingDate            = DateTime.Today;
         DocumentDate              = DateTime.Today;
         DocumentNumber            = "PT00067";
@@ -606,9 +807,14 @@ public partial class ReceiptViewModel : ViewModelBase
     {
         if (CurrentReceipt is null) return;
 
-        SelectedPartner           = CurrentReceipt.PartnerType == "Employee"
-            ? Employees.FirstOrDefault(e => e.Id == CurrentReceipt.PartnerId)
-            : Customers.FirstOrDefault(c => c.Id == CurrentReceipt.PartnerId);
+        _isPopulating             = true;
+        try
+        {
+            SelectedPartner       = CurrentReceipt.PartnerType == "Employee"
+                ? Employees.FirstOrDefault(e => e.Id == CurrentReceipt.PartnerId)
+                : Customers.FirstOrDefault(c => c.Id == CurrentReceipt.PartnerId);
+        }
+        finally { _isPopulating = false; }
         // Gán SAU SelectedPartner: OnSelectedPartnerChanged tự điền Người nộp/Địa chỉ theo danh mục, còn
         // phiếu đã lưu phải hiện đúng giá trị đã lưu.
         PayerName                 = CurrentReceipt.PayerName;
@@ -638,10 +844,16 @@ public partial class ReceiptViewModel : ViewModelBase
                 SubjectName   = e.SubjectName,
                 BankAccount   = e.BankAccount,
                 SalesOrderId  = e.SalesOrderId,
+                SalesOrderDocumentNumber = e.SalesOrderDocumentNumber,
             };
             AttachEntryHandlers(item);
             Entries.Add(item);
         }
+
+        // Phiếu đã lưu có hóa đơn gắn → Tham chiếu hiện link. Reference đã lưu chính là chuỗi do bộ chọn
+        // ghi ra, nên coi như "generated" để bỏ hết hóa đơn thì ô được xoá theo.
+        _generatedReference = null;
+        RebuildReferenceOrders();
 
         RecalculateTotals();
     }
@@ -727,3 +939,6 @@ public partial class ReceiptViewModel : ViewModelBase
         }
     }
 }
+
+// 1 link "Tham chiếu" trên Phiếu thu: hóa đơn bán hàng đang gắn (id để mở lại, số để hiện).
+public sealed record ReceiptReferenceLink(int SalesOrderId, string DocumentNumber);

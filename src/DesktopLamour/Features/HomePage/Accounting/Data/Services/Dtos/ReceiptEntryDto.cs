@@ -23,4 +23,7 @@ public class ReceiptEntryDto
     [JsonPropertyName("subject_name")]   public string? SubjectName   { get; set; }
     [JsonPropertyName("bank_account")]   public string? BankAccount   { get; set; }
     [JsonPropertyName("sales_order_id")] public int?    SalesOrderId  { get; set; }
+    // Chỉ BE trả về (response): Số chứng từ của hóa đơn bán hàng đang gắn, vd "BH00005" — để hiện link
+    // "Tham chiếu" ngay khi mở phiếu. Gửi lên BE thì bị bỏ qua.
+    [JsonPropertyName("sales_order_document_number")] public string? SalesOrderDocumentNumber { get; set; }
 }

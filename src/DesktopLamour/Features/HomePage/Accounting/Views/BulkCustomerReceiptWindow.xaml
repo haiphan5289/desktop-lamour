@@ -312,9 +312,12 @@
 
             <TabControl Style="{StaticResource AppTabControl.Modern}">
 
-                <!-- 2026-09-26 (khớp ảnh mẫu MISA): tab này giờ GỘP theo khách hàng (GroupedLines,
-                     read-only) — 1 khách hàng nhiều hóa đơn chỉ hiện 1 dòng, Số tiền = tổng. Sửa số
-                     tiền từng hóa đơn riêng chuyển sang tab "2. Chứng từ" (cột "Số thu", editable). -->
+                <!-- 2026-09-26 (khớp ảnh mẫu MISA): tab này GỘP theo khách hàng (GroupedLines) — 1 khách
+                     hàng nhiều hóa đơn chỉ hiện 1 dòng, Số tiền = tổng.
+                     2026-12-26 (kế toán: khách trả 1 phần CK, 1 phần TM): Số tiền SỬA ĐƯỢC — tự chia vào
+                     hóa đơn cũ trước, tab "2. Chứng từ" cập nhật theo. Thêm cột Chứng từ / NV bán hàng →
+                     kéo ngang được; 4 cột đầu đứng yên (FrozenColumnCount) để dòng tổng bên dưới luôn
+                     thẳng cột "Số tiền". -->
                 <TabItem Header="1. Hạch toán" Style="{StaticResource AppTabItem.Modern}">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -322,7 +325,8 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <DataGrid Grid.Row="0" ItemsSource="{Binding GroupedLines}"
-                                  IsReadOnly="True"
+                                  IsReadOnly="{Binding IsGridLocked}"
+                                  FrozenColumnCount="4"
                                   AutoGenerateColumns="False"
                                   CanUserAddRows="False" CanUserDeleteRows="False"
                                   HeadersVisibility="Column" GridLinesVisibility="All"
@@ -335,10 +339,16 @@
                                   ScrollViewer.HorizontalScrollBarVisibility="Auto"
                                   ScrollViewer.VerticalScrollBarVisibility="Auto">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Diễn giải" Binding="{Binding Description}" Width="220"/>
-                                <DataGridTextColumn Header="TK Nợ" Binding="{Binding DebitAccountDisplay}" Width="80"/>
-                                <DataGridTextColumn Header="TK Có" Binding="{Binding CreditAccountDisplay}" Width="80"/>
-                                <DataGridTextColumn Header="Số tiền" Binding="{Binding Amount, Converter={StaticResource MoneyConverter}}" Width="120">
+                                <DataGridTextColumn Header="Diễn giải" Binding="{Binding Description}" Width="220" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="TK Nợ" Binding="{Binding DebitAccountDisplay}" Width="80" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="TK Có" Binding="{Binding CreditAccountDisplay}" Width="80" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="Số tiền" Binding="{Binding Amount, Mode=TwoWay, StringFormat=\{0:N0\}, ConverterCulture=vi-VN}" Width="120">
+                                    <DataGridTextColumn.EditingElementStyle>
+                                        <Style TargetType="TextBox">
+                                            <Setter Property="TextAlignment" Value="Right"/>
+                                            <Setter Property="Padding" Value="0,0,6,0"/>
+                                        </Style>
+                                    </DataGridTextColumn.EditingElementStyle>
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource AppNumberCell}">
                                             <Setter Property="HorizontalAlignment" Value="Right"/>
@@ -348,13 +358,16 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="Mã khách hàng" Binding="{Binding CustomerCode}" Width="110"/>
-                                <DataGridTextColumn Header="Tên khách hàng" Binding="{Binding CustomerName}" Width="220"/>
+                                <DataGridTextColumn Header="Mã khách hàng" Binding="{Binding CustomerCode}" Width="110" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="Tên khách hàng" Binding="{Binding CustomerName}" Width="220" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="Chứng từ" Binding="{Binding DocumentNumbers}" Width="200" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="NV bán hàng" Binding="{Binding EmployeeNames}" Width="160" IsReadOnly="True"/>
                             </DataGrid.Columns>
                         </DataGrid>
                         <!-- 2026-09-29 (khớp MISA — ô tổng dưới cột Số tiền): cột footer cùng bề rộng
                              các cột lưới (220 | 80 | 80 | 120) để Tổng tiền nằm thẳng cột "Số tiền".
-                             Lưới này hẹp hơn cửa sổ nên không cuộn ngang, footer không bị lệch cột. -->
+                             2026-12-26: lưới đã cuộn ngang được, nhưng 4 cột đó đứng yên (FrozenColumnCount=4)
+                             nên footer vẫn thẳng cột. -->
                         <Border Grid.Row="1" BorderBrush="{StaticResource AppColor.BorderThin}" BorderThickness="0,1,0,0"
                                 Padding="0,8">
                             <Grid>
@@ -447,7 +460,9 @@
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
                                 <DataGridTextColumn Header="TK phải thu" Binding="{Binding CreditAccountDisplay}" Width="90" IsReadOnly="True"/>
-                                <DataGridTextColumn Header="Điều khoản TT" Binding="{Binding PaymentTerms}" Width="140" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="Điều khoản TT" Binding="{Binding PaymentTerms}" Width="160" IsReadOnly="True"/>
+                                <!-- 2026-12-26 (khớp MISA): thêm NV bán hàng → lưới rộng hơn khung, kéo ngang được. -->
+                                <DataGridTextColumn Header="NV bán hàng" Binding="{Binding EmployeeName}" Width="160" IsReadOnly="True"/>
                             </DataGrid.Columns>
                         </DataGrid>
                         <!-- 2026-09-26 (khớp MISA — dòng tổng dưới lưới): tổng Số phải thu / Số chưa thu

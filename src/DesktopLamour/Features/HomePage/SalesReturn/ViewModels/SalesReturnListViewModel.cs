@@ -13,6 +13,7 @@ using DesktopLamour.Features.HomePage.SalesReturn.Domain.UseCases;
 using DesktopLamour.Features.HomePage.SalesReturn.Views;
 using DesktopLamour.Features.HomePage.Warehouse.Domain.UseCases;
 using DesktopLamour.Shared.Models;
+using DesktopLamour.Shared.Services;
 using DesktopLamour.Shared.Utilities;
 using Microsoft.Win32;
 
@@ -134,8 +135,10 @@ public partial class SalesReturnListViewModel : ViewModelBase
         IConfirmSalesReturnUseCase   confirmReturn,
         IDuplicateSalesReturnUseCase duplicateReturn,
         IGetWarehouseReceiptsUseCase getWarehouseReceipts,
-        Func<SalesReturnWindow>      formWindowFactory)
+        Func<SalesReturnWindow>      formWindowFactory,
+        IDateRangeFilterStore        dateRangeStore)
     {
+        _dateRangeStore        = dateRangeStore;
         _navigationService     = navigationService;
         _getReturns            = getReturns;
         _deleteReturn          = deleteReturn;
@@ -144,6 +147,15 @@ public partial class SalesReturnListViewModel : ViewModelBase
         _duplicateReturn       = duplicateReturn;
         _getWarehouseReceipts  = getWarehouseReceipts;
         _formWindowFactory     = formWindowFactory;
+
+        // 2026-12-26: đã chọn Kỳ/ngày trong phiên này → mở lại giữ nguyên. Gán thẳng backing field
+        // (chưa bind view) để không bắn reload trong constructor.
+        if (_dateRangeStore.Recall(DateRangeFilterKeys.SalesReturnList, StandardDatePeriods.Range) is { } saved)
+        {
+            _selectedPeriod = saved.Period ?? StandardDatePeriods.Custom;
+            _filterFromDate = saved.From;
+            _filterToDate   = saved.To;
+        }
 
         SalesReturnsView = CollectionViewSource.GetDefaultView(SalesReturns);
         SalesReturnsView.Filter = FilterItem;
@@ -161,8 +173,29 @@ public partial class SalesReturnListViewModel : ViewModelBase
     }
 
     // Đổi ngày là thao tác rời rạc (không gõ liên tục như SearchText) — reload ngay, không debounce.
-    partial void OnFilterFromDateChanged(DateTime? value) => _ = LoadSalesReturnsCommand.ExecuteAsync(null);
-    partial void OnFilterToDateChanged(DateTime? value)   => _ = LoadSalesReturnsCommand.ExecuteAsync(null);
+    partial void OnFilterFromDateChanged(DateTime? value) => OnFilterDateChanged();
+    partial void OnFilterToDateChanged(DateTime? value)   => OnFilterDateChanged();
+
+    private void OnFilterDateChanged()
+    {
+        if (_suppressDateReload) return;
+        // 2026-12-26: tự chỉnh Từ/Đến lệch khỏi Kỳ → Kỳ chuyển "Tùy chọn" (Range = null nên không ghi đè ngày).
+        if (SelectedPeriod != StandardDatePeriods.Custom
+            && StandardDatePeriods.Range(SelectedPeriod, DateTime.Today) is { } range
+            && (range.From != FilterFromDate?.Date || range.To != FilterToDate?.Date))
+            SelectedPeriod = StandardDatePeriods.Custom;
+        RememberDateRange();
+        _ = LoadSalesReturnsCommand.ExecuteAsync(null);
+    }
+
+    // ── 2026-12-26: nhớ Kỳ/Từ/Đến tới khi tắt app (IDateRangeFilterStore) ─────────────────────────
+    private readonly IDateRangeFilterStore _dateRangeStore;
+    // Đang gán cả 2 ngày khi đổi Kỳ → tải đúng 1 lần sau khi gán xong (trước đây tải 2 lần).
+    private bool _suppressDateReload;
+
+    private void RememberDateRange()
+        => _dateRangeStore.Remember(DateRangeFilterKeys.SalesReturnList, SelectedPeriod, FilterFromDate, FilterToDate,
+            StandardDatePeriods.Range, StandardDatePeriods.Custom);
 
     // Lọc giờ chạy dưới SQL (server-side) thay vì trong RAM — gõ liên tục sẽ bắn 1 HTTP request mỗi
     // ký tự nếu không debounce. Chờ người dùng ngừng gõ 400ms rồi mới gọi lại API.
@@ -171,46 +204,22 @@ public partial class SalesReturnListViewModel : ViewModelBase
 
     partial void OnSelectedPeriodChanged(string value)
     {
-        var today = DateTime.Today;
-        switch (value)
+        var previousFrom = FilterFromDate;
+        var previousTo   = FilterToDate;
+        if (StandardDatePeriods.Range(value, DateTime.Today) is { } range)   // "Tùy chọn": giữ ngày
         {
-            case "Hôm nay":
-                FilterFromDate = today;
-                FilterToDate   = today;
-                break;
-            case "Hôm qua":
-                FilterFromDate = today.AddDays(-1);
-                FilterToDate   = today.AddDays(-1);
-                break;
-            case "Tuần này":
-                FilterFromDate = today.AddDays(-(int)today.DayOfWeek + (today.DayOfWeek == DayOfWeek.Sunday ? -6 : 1));
-                FilterToDate   = today;
-                break;
-            case "Tháng này":
-                FilterFromDate = new DateTime(today.Year, today.Month, 1);
-                FilterToDate   = FilterFromDate.Value.AddMonths(1).AddDays(-1);
-                break;
-            case "Tháng trước":
-                FilterFromDate = new DateTime(today.Year, today.Month, 1).AddMonths(-1);
-                FilterToDate   = FilterFromDate.Value.AddMonths(1).AddDays(-1);
-                break;
-            case "Quý này":
-                var quarterStartMonth = ((today.Month - 1) / 3) * 3 + 1;
-                FilterFromDate = new DateTime(today.Year, quarterStartMonth, 1);
-                FilterToDate   = FilterFromDate.Value.AddMonths(3).AddDays(-1);
-                break;
-            case "Năm nay":
-                FilterFromDate = new DateTime(today.Year, 1, 1);
-                FilterToDate   = new DateTime(today.Year, 12, 31);
-                break;
-            case "Đầu tháng đến hiện tại":
-                FilterFromDate = new DateTime(today.Year, today.Month, 1);
-                FilterToDate   = today;
-                break;
-            case "Tùy chọn":
-            default:
-                break;
+            _suppressDateReload = true;
+            try
+            {
+                FilterFromDate = range.From;
+                FilterToDate   = range.To;
+            }
+            finally { _suppressDateReload = false; }
         }
+
+        RememberDateRange();
+        if (FilterFromDate != previousFrom || FilterToDate != previousTo)
+            _ = LoadSalesReturnsCommand.ExecuteAsync(null);
     }
 
     private bool FilterItem(object obj)

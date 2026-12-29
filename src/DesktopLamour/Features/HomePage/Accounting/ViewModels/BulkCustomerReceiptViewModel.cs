@@ -94,8 +94,10 @@ public partial class BulkCustomerReceiptViewModel : ViewModelBase
 
     // 1 dòng/1 hóa đơn — tab "2. Chứng từ" bind thẳng vào đây, "Số thu" sửa được (Mode=TwoWay).
     public ObservableCollection<BulkReceiptLineItem> Lines { get; } = new();
-    // 1 dòng/1 khách hàng (gộp) — tab "1. Hạch toán" bind vào đây, chỉ để xem (khớp ảnh mẫu MISA).
-    // Dựng lại TOÀN BỘ mỗi khi Lines đổi hoặc bất kỳ Line nào đổi Amount — xem RecalculateTotals.
+    // 1 dòng/1 khách hàng (gộp) — tab "1. Hạch toán" bind vào đây (khớp ảnh mẫu MISA). 2026-12-26: Số
+    // tiền sửa được, tự chia vào các hóa đơn (BulkReceiptGroupedLine.Allocate). Chỉ dựng lại khi danh
+    // sách hóa đơn đổi; đổi số tiền thì cập nhật tại chỗ — dựng lại giữa lúc DataGrid đang commit ô sửa
+    // sẽ làm hỏng phiên sửa (xem RecalculateTotals).
     public ObservableCollection<BulkReceiptGroupedLine> GroupedLines { get; } = new();
 
     private List<ReceiptResponseDto> _bulkReceiptListCache = new();
@@ -348,11 +350,20 @@ public partial class BulkCustomerReceiptViewModel : ViewModelBase
             return;
         }
 
-        var invalid = Lines.FirstOrDefault(l => l.Amount <= 0 || l.Amount > l.MaxAmount);
+        // 2026-12-26: hóa đơn 0đ được phép (sửa Số tiền dòng gộp ở tab 1 chỉ chia vào hóa đơn cũ trước,
+        // hóa đơn sau có thể không còn tiền) — lúc gửi lên bỏ qua dòng 0đ (PaidLines). Chỉ chặn âm / vượt
+        // số còn nợ, và phải có ít nhất 1 hóa đơn có tiền.
+        var invalid = Lines.FirstOrDefault(l => l.Amount < 0 || l.Amount > l.MaxAmount);
         if (invalid is not null)
         {
             HasError     = true;
-            ErrorMessage = $"Số tiền thu của chứng từ '{invalid.DocumentNumber}' phải > 0 và không vượt quá số còn nợ ({MoneyFormat.Format(invalid.MaxAmount)}).";
+            ErrorMessage = $"Số tiền thu của chứng từ '{invalid.DocumentNumber}' không được âm và không vượt quá số còn nợ ({MoneyFormat.Format(invalid.MaxAmount)}).";
+            return;
+        }
+        if (!Lines.Any(l => l.Amount > 0))
+        {
+            HasError     = true;
+            ErrorMessage = "Vui lòng nhập số tiền thu cho ít nhất 1 chứng từ.";
             return;
         }
 
@@ -372,7 +383,7 @@ public partial class BulkCustomerReceiptViewModel : ViewModelBase
                     PayerName           = string.IsNullOrWhiteSpace(PayerName)  ? null : PayerName.Trim(),
                     Address             = string.IsNullOrWhiteSpace(Address)    ? null : Address.Trim(),
                     Attachment          = string.IsNullOrWhiteSpace(Attachment) ? null : Attachment.Trim(),
-                    Lines = Lines.Select(l => new BulkReceiptLineRequestDto
+                    Lines = PaidLines.Select(l => new BulkReceiptLineRequestDto
                     {
                         SalesOrderId = l.SalesOrderId,
                         Amount       = l.Amount,
@@ -391,11 +402,12 @@ public partial class BulkCustomerReceiptViewModel : ViewModelBase
                     PaymentReason       = "ThuKhachHangHangLoat",
                     CollectorEmployeeId = SelectedCollectorEmployee?.Id,
                     Attachment          = string.IsNullOrWhiteSpace(Attachment) ? null : Attachment.Trim(),
-                    Reference           = string.IsNullOrWhiteSpace(Reference) ? null : Reference.Trim(),
+                    // Chỉ các hóa đơn có tiền (dòng 0đ không gửi lên, không nằm trong Tham chiếu).
+                    Reference           = string.Join(", ", PaidLines.Select(l => l.DocumentNumber).Distinct()),
                     AccountingDate      = DateTime.SpecifyKind(AccountingDate.Date, DateTimeKind.Unspecified),
                     DocumentDate        = DateTime.SpecifyKind(DocumentDate.Date, DateTimeKind.Unspecified),
                     DocumentNumber      = DocumentNumber.Trim(),
-                    Entries             = Lines.Select(ToEntryDto).ToList(),
+                    Entries             = PaidLines.Select(ToEntryDto).ToList(),
                 };
                 result = await _updateReceipt.ExecuteAsync(CurrentReceipt.Id, request, ct);
                 _logger.LogInformation("Bulk customer receipt updated: {Id}", result.Id);
@@ -619,6 +631,9 @@ public partial class BulkCustomerReceiptViewModel : ViewModelBase
                 RecalculateTotals();
         };
 
+    // Hóa đơn thật sự thu tiền lần này — dòng 0đ không gửi lên BE.
+    private IEnumerable<BulkReceiptLineItem> PaidLines => Lines.Where(l => l.Amount > 0);
+
     private void RecalculateTotals()
     {
         TotalAmount     = Lines.Sum(l => l.Amount);
@@ -626,8 +641,20 @@ public partial class BulkCustomerReceiptViewModel : ViewModelBase
         TotalRemaining  = Lines.Sum(l => l.MaxAmount);
         LineSummary = $"Số dòng = {Lines.Count}";
 
-        GroupedLines.Clear();
-        foreach (var g in BulkReceiptGroupedLine.FromLines(Lines)) GroupedLines.Add(g);
+        // Cùng đúng các hóa đơn (cùng object, cùng nhóm khách) → chỉ cập nhật tổng từng dòng gộp; khác
+        // thì mới dựng lại toàn bộ.
+        var groups = Lines.GroupBy(l => l.CustomerId).Select(g => g.ToList()).ToList();
+        var sameShape = groups.Count == GroupedLines.Count
+            && groups.Zip(GroupedLines).All(p => p.First.SequenceEqual(p.Second.Lines));
+        if (sameShape)
+        {
+            foreach (var g in GroupedLines) g.RefreshFromLines();
+        }
+        else
+        {
+            GroupedLines.Clear();
+            foreach (var g in BulkReceiptGroupedLine.FromLines(Lines)) GroupedLines.Add(g);
+        }
         GroupedLineSummary = $"Số dòng = {GroupedLines.Count}";
     }
 

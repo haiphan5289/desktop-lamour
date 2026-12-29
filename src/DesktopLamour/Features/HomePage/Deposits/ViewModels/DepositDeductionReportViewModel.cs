@@ -8,6 +8,7 @@ using DesktopLamour.Core.ViewModels;
 using DesktopLamour.Features.HomePage.Deposits.Data.Services.Dtos;
 using DesktopLamour.Features.HomePage.Deposits.Domain.UseCases;
 using DesktopLamour.Shared.Models;
+using DesktopLamour.Shared.Services;
 
 namespace DesktopLamour.Features.HomePage.Deposits.ViewModels;
 
@@ -63,13 +64,42 @@ public partial class DepositDeductionReportViewModel : ViewModelBase
     public DepositDeductionReportViewModel(
         INavigationService            navigationService,
         IGetDepositDeductionsUseCase  getDeductions,
-        IDeleteDepositDeductionUseCase deleteDeduction)
+        IDeleteDepositDeductionUseCase deleteDeduction,
+        IDateRangeFilterStore         dateRangeStore)
     {
         _navigationService = navigationService;
         _getDeductions     = getDeductions;
         _deleteDeduction   = deleteDeduction;
+        _dateRangeStore    = dateRangeStore;
 
         WireColumnFilters();
+        RestoreDateRange();
+    }
+
+    // 2026-12-26 — nhớ Từ/Đến tới khi tắt app (IDateRangeFilterStore). Màn này không có ô Kỳ: để
+    // nguyên Hôm nay → hiểu là "Hôm nay" (mở lại hôm sau tự lên ngày mới); đã chỉnh ngày → giữ đúng ngày.
+    private const string ImplicitPeriod = "Hôm nay";
+    private readonly IDateRangeFilterStore _dateRangeStore;
+    private bool _dateRangeReady;
+
+    partial void OnFromDateChanged(DateTime? value) => RememberDateRange();
+    partial void OnToDateChanged(DateTime? value)   => RememberDateRange();
+
+    private void RememberDateRange()
+    {
+        if (!_dateRangeReady) return;
+        _dateRangeStore.Remember(DateRangeFilterKeys.DepositDeductionReport, ImplicitPeriod, FromDate, ToDate,
+            StandardDatePeriods.Range, customPeriod: null);
+    }
+
+    private void RestoreDateRange()
+    {
+        if (_dateRangeStore.Recall(DateRangeFilterKeys.DepositDeductionReport, StandardDatePeriods.Range) is { } saved)
+        {
+            FromDate = saved.From;
+            ToDate   = saved.To;
+        }
+        _dateRangeReady = true;
     }
 
     partial void OnFilterKeywordChanged(string value) => ApplyFilter();

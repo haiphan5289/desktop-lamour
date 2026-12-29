@@ -1242,3 +1242,13 @@ Phím đầu tiên ở ô Thành tiền của dòng Trừ cọc bật `IsAmountM
 ## Fix — 2026-12-17: SL tồn trong popup chọn hàng không đổi sau khi Cất
 
 Danh sách sản phẩm được cache (`IProductCacheStore`) và trước đây chỉ làm mới khi sửa sản phẩm. `StockChangeCacheInvalidationHandler` giờ xoá cache sau mọi request ghi vào `sales-orders`, `sales-returns`, `warehouse-receipts`; bấm Thêm hoặc mở lại chứng từ sẽ thấy SL tồn mới.
+
+### 2026-12-18 — Sửa "Tên hàng" tự do để in hoá đơn (chỉ lúc in, không lưu)
+- `SalesOrderLineItem.PrintName` (+ `DisplayProductName` = PrintName nếu có, không thì ProductName). Đổi sản phẩm (`SelectedProduct` setter) ⇒ PrintName reset.
+- `SalesOrderWindow.xaml` cột Tên hàng: dòng ĐÃ có sản phẩm → double-click ra TextBox gõ tên tự do (Enter/rời ô để commit, `CommitPrintName` ở code-behind); dòng trống → vẫn combo chọn sản phẩm theo tên. Muốn đổi sản phẩm của dòng đã chọn dùng cột Mã hàng.
+- `BuildPreviewOrderDto` map `ProductName = DisplayProductName` ⇒ chỉ ảnh hưởng in preview. `ToLineDto` dùng khi lưu KHÔNG đổi ⇒ BE không đổi, mở lại chứng từ về tên gốc (theo yêu cầu "chỉ dùng lúc in").
+
+### 2026-12-21 — In hoá đơn dài: cắt nhiều tờ A5 (khớp MISA)
+- `SalesOrderPrintWindow`: bỏ khung `Table` ngoài (cản ngắt trang), mỗi tờ = đầu trang công ty + header bảng + các dòng; tiêu đề/khách hàng chỉ tờ 1; tổng tiền/ghi chú/ngày/chữ ký chỉ tờ cuối; `BreakPageBefore` từ tờ 2.
+- Số dòng mỗi tờ đo bằng `DynamicDocumentPaginator.PageCount` (không ước lượng theo số dòng nữa).
+- Preview = `DocumentPageView` từng trang (đúng như tờ in); `NumberedPaginator` ghi "1/2" góc dưới phải khi ≥ 2 tờ.

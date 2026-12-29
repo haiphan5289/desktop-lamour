@@ -134,6 +134,20 @@ public sealed class ReceiptService : IReceiptService
             ?? Enumerable.Empty<OutstandingSalesOrderDto>();
     }
 
+    public async Task<IEnumerable<OutstandingSalesOrderDto>> GetOutstandingSalesOrdersByCustomerAsync(
+        int customerId, CancellationToken ct = default)
+    {
+        _logger.LogInformation("Fetching outstanding sales orders of customer {CustomerId}", customerId);
+        SetBearerToken();
+
+        var response = await _httpClient.GetAsync(
+            $"/api/v1/accounting/receipts/outstanding-orders?customer_id={customerId}", ct);
+        response.EnsureSuccessStatusCode();
+
+        return await response.Content.ReadFromJsonAsync<IEnumerable<OutstandingSalesOrderDto>>(ct)
+            ?? Enumerable.Empty<OutstandingSalesOrderDto>();
+    }
+
     public async Task<CreateBulkCustomerReceiptResponseDto> CreateBulkAsync(
         CreateBulkCustomerReceiptRequestDto request, CancellationToken ct = default)
     {

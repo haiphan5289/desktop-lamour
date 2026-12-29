@@ -12,6 +12,7 @@ public partial class AccountingView : System.Windows.Controls.UserControl
     {
         InitializeComponent();
         DataContext = viewModel;
+        DataGridFooterSync.Attach(LedgerGrid, FooterScroll);
         Loaded += OnLoaded;
     }
 

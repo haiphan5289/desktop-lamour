@@ -182,6 +182,11 @@
                     BorderThickness="1">
 
         <TabItem Header="1. Hàng tiền">
+        <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
         <DataGrid x:Name="LinesDataGrid"
                   ItemsSource="{Binding Lines}"
                   IsReadOnly="{Binding IsGridLocked}"
@@ -384,6 +389,45 @@
 
             </DataGrid.Columns>
         </DataGrid>
+
+        <!-- 2026-12-29: dòng tổng kẻ ô theo cột như "Chứng từ bán hàng" — cuộn ngang/đổi độ rộng theo lưới
+             (Shared/Helpers/DataGridFooterSync, gắn ở code-behind). ColumnDefinitions cùng thứ tự với cột lưới. -->
+        <Border Grid.Row="1"
+                Background="{StaticResource AppColor.BackgroundSecondary}"
+                BorderBrush="{StaticResource AppColor.BorderThin}"
+                BorderThickness="0,1,0,0">
+            <ScrollViewer x:Name="FooterScroll"
+                          HorizontalScrollBarVisibility="Hidden"
+                          VerticalScrollBarVisibility="Disabled"
+                          Focusable="False">
+            <!-- Lề phải 40 > thanh cuộn dọc của lưới, để footer cuộn được tới cuối như lưới. -->
+            <Grid Margin="0,0,40,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="130"/>  <!-- Mã hàng -->
+                    <ColumnDefinition Width="260"/>  <!-- Tên hàng -->
+                    <ColumnDefinition Width="90"/>  <!-- Kho -->
+                    <ColumnDefinition Width="90"/>  <!-- TK Nợ -->
+                    <ColumnDefinition Width="90"/>  <!-- TK Có -->
+                    <ColumnDefinition Width="70"/>  <!-- ĐVT -->
+                    <ColumnDefinition Width="100"/>  <!-- Số lượng -->
+                    <ColumnDefinition Width="120"/>  <!-- Đơn giá -->
+                    <ColumnDefinition Width="130"/>  <!-- Thành tiền -->
+                    <ColumnDefinition Width="40"/>  <!-- xoá -->
+                </Grid.ColumnDefinitions>
+                <controls:AppLabel Grid.Column="0" Grid.ColumnSpan="3"
+                                   Text="{Binding LineCount, StringFormat='Số dòng = {0}'}"
+                                   Style="{StaticResource AppTypography.LabelSection}"
+                                   VerticalAlignment="Center" Padding="6,10"/>
+                <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="6"
+                           Text="{Binding TotalQuantity, StringFormat=N0, ConverterCulture=vi-VN}"
+                           FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center" Padding="6,10"/>
+                <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="8"
+                           Text="{Binding TotalAmount, Converter={StaticResource MoneyConverter}}"
+                           FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center" Padding="6,10"/>
+            </Grid>
+            </ScrollViewer>
+        </Border>
+        </Grid>
         </TabItem>
 
         <TabItem Header="2. Thống kê">
@@ -461,45 +505,6 @@
 
         </TabControl>
 
-        <!-- ══════════════════════════════════════════ -->
-        <!-- Chân lưới — "Số dòng = N" + tổng số lượng / tổng tiền (như MISA) -->
-        <!-- ══════════════════════════════════════════ -->
-        <Border Grid.Row="4"
-                Margin="16,6,16,12"
-                Padding="12,8"
-                Background="{StaticResource AppColor.BackgroundPrimary}"
-                BorderBrush="{StaticResource AppColor.BorderThin}"
-                BorderThickness="1"
-                CornerRadius="6">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Orientation="Horizontal">
-                    <controls:AppLabel Text="Số dòng ="
-                                       Style="{StaticResource AppTypography.LabelSection}"
-                                       Margin="0,0,6,0"/>
-                    <controls:AppLabel Text="{Binding LineCount}"
-                                       Style="{StaticResource AppTypography.LabelSection}"/>
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <controls:AppLabel Text="Tổng số lượng:"
-                                       Style="{StaticResource AppTypography.LabelSection}"
-                                       Margin="0,0,12,0"/>
-                    <controls:AppLabel Text="{Binding TotalQuantity, StringFormat=N0, ConverterCulture=vi-VN}"
-                                       Style="{StaticResource AppTypography.LabelSection}"
-                                       Foreground="{StaticResource AppColor.TextBrand}"
-                                       Margin="0,0,32,0"/>
-                    <controls:AppLabel Text="Tổng tiền:"
-                                       Style="{StaticResource AppTypography.LabelSection}"
-                                       Margin="0,0,12,0"/>
-                    <controls:AppLabel helpers:NegativeAmountHighlight.IsEnabled="True" Text="{Binding TotalAmount, Converter={StaticResource MoneyConverter}}"
-                                       Style="{StaticResource AppTypography.LabelSection}"
-                                       Foreground="{StaticResource AppColor.TextBrand}"/>
-                </StackPanel>
-            </Grid>
-        </Border>
 
         <!-- ══════════════════════════════════════════ -->
         <!-- Error banner                               -->

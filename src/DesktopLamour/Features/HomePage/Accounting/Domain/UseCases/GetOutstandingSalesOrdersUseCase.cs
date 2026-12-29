@@ -13,4 +13,7 @@ public sealed class GetOutstandingSalesOrdersUseCase : IGetOutstandingSalesOrder
     public Task<IEnumerable<OutstandingSalesOrderDto>> ExecuteAsync(
         DateOnly fromDate, DateOnly toDate, int? employeeId = null, CancellationToken ct = default)
         => _service.GetOutstandingSalesOrdersAsync(fromDate, toDate, employeeId, ct);
+
+    public Task<IEnumerable<OutstandingSalesOrderDto>> ExecuteForCustomerAsync(int customerId, CancellationToken ct = default)
+        => _service.GetOutstandingSalesOrdersByCustomerAsync(customerId, ct);
 }

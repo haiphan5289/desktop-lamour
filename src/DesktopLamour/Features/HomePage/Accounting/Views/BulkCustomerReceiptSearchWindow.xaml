@@ -110,7 +110,12 @@
                       AlternatingRowBackground="{StaticResource AppColor.BackgroundSecondary}"
                       ScrollViewer.HorizontalScrollBarVisibility="Auto"
                       ScrollViewer.VerticalScrollBarVisibility="Auto"
+                      FrozenColumnCount="3"
                       Visibility="{Binding HasItems, Converter={StaticResource BoolToVisibilityConverter}}">
+                <!-- 2026-12-26 (khớp MISA — kéo qua kéo lại): thêm Hạn thanh toán / Số phải thu / Điều
+                     khoản TT / NV bán hàng → lưới rộng hơn khung, có thanh cuộn ngang. 3 cột đầu (tick,
+                     Ngày, Số chứng từ) đứng yên khi cuộn. Mọi cột bề rộng cố định (không dùng *) — cột
+                     sao chặn cuộn ngang. -->
                 <DataGrid.Columns>
                     <DataGridCheckBoxColumn Header="" Binding="{Binding IsSelected, Mode=TwoWay}" Width="36">
                         <DataGridCheckBoxColumn.HeaderTemplate>
@@ -145,7 +150,12 @@
                     <DataGridTextColumn Header="Mã khách hàng" Binding="{Binding CustomerCode}"   Width="100" IsReadOnly="True"/>
                     <DataGridTextColumn Header="Tên khách hàng" Binding="{Binding CustomerName}"  Width="200" IsReadOnly="True"/>
                     <DataGridTextColumn Header="Diễn giải"     Binding="{Binding Description}"    Width="220" IsReadOnly="True"/>
-                    <DataGridTextColumn Header="Còn nợ" Binding="{Binding RemainingAmount, Converter={StaticResource MoneyConverter}}" Width="110" IsReadOnly="True">
+                    <DataGridTextColumn Header="Hạn thanh toán" Binding="{Binding PaymentDueDate, StringFormat=dd/MM/yyyy}" Width="110" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Padding" Value="0,0,8,0"/></Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Số phải thu" Binding="{Binding GrandTotal, Converter={StaticResource MoneyConverter}}" Width="120" IsReadOnly="True">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource AppNumberCell}">
                                 <Setter Property="HorizontalAlignment" Value="Right"/>
@@ -153,6 +163,16 @@
                             </Style>
                         </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
+                    <DataGridTextColumn Header="Còn nợ" Binding="{Binding RemainingAmount, Converter={StaticResource MoneyConverter}}" Width="120" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource AppNumberCell}">
+                                <Setter Property="HorizontalAlignment" Value="Right"/>
+                                <Setter Property="Padding" Value="0,0,8,0"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Điều khoản TT" Binding="{Binding PaymentTerms}" Width="160" IsReadOnly="True"/>
+                    <DataGridTextColumn Header="NV bán hàng"   Binding="{Binding EmployeeName}" Width="160" IsReadOnly="True"/>
                 </DataGrid.Columns>
             </DataGrid>
 

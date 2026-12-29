@@ -13,6 +13,7 @@ public partial class TongHopTonKhoView : System.Windows.Controls.UserControl
     public TongHopTonKhoView(TongHopTonKhoViewModel viewModel)
     {
         InitializeComponent();
+        DesktopLamour.Shared.Helpers.DataGridFooterSync.Attach(SummaryDataGrid, FooterScroll);
         _viewModel  = viewModel;
         DataContext = viewModel;
         // Tiêu đề bảng (HeaderGrid) vẽ riêng phía trên DataGrid — kéo thanh cuộn ngang của lưới thì dịch

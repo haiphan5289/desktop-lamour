@@ -417,6 +417,10 @@
             <!-- ── Tab 1: Hàng tiền ── -->
             <TabItem Header="1. Hàng tiền">
                 <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
                     <DataGrid x:Name="LinesDataGrid"
                               ItemsSource="{Binding Lines}"
                               AutoGenerateColumns="False"
@@ -465,19 +469,37 @@
                             <DataGridTemplateColumn Header="Tên hàng" Width="220" CellStyle="{StaticResource DisabledWhenLocked}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding ProductName}"
+                                        <TextBlock Text="{Binding DisplayProductName}"
                                                    VerticalAlignment="Center"
                                                    Padding="4,0"/>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                                 <DataGridTemplateColumn.CellEditingTemplate>
                                     <DataTemplate>
-                                        <controls:AppSearchableComboBox
-                                            ItemsSource="{Binding DataContext.Products, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                            SelectedItem="{Binding SelectedProduct, Mode=TwoWay}"
-                                            Placeholder="Chọn sản phẩm"
-                                            ShowStockAndPrice="True"
-                                            IsNullable="True"/>
+                                        <!-- 2026-12-18: dòng ĐÃ có sản phẩm → gõ sửa tên in tự do (chỉ dùng
+                                             lúc in, không lưu); dòng trống → vẫn chọn sản phẩm theo tên.
+                                             Muốn đổi sản phẩm của dòng đã chọn: dùng cột Mã hàng. -->
+                                        <Grid>
+                                            <TextBox x:Name="PrintNameBox"
+                                                     Text="{Binding DisplayProductName, Mode=OneWay}"
+                                                     VerticalContentAlignment="Center"
+                                                     Padding="4,0"
+                                                     Loaded="PrintNameBox_Loaded"
+                                                     LostFocus="PrintNameBox_LostFocus"
+                                                     PreviewKeyDown="PrintNameBox_PreviewKeyDown"/>
+                                            <controls:AppSearchableComboBox x:Name="NameCombo" Visibility="Collapsed"
+                                                ItemsSource="{Binding DataContext.Products, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                SelectedItem="{Binding SelectedProduct, Mode=TwoWay}"
+                                                Placeholder="Chọn sản phẩm"
+                                                ShowStockAndPrice="True"
+                                                IsNullable="True"/>
+                                        </Grid>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding ProductId}" Value="0">
+                                                <Setter TargetName="PrintNameBox" Property="Visibility" Value="Collapsed"/>
+                                                <Setter TargetName="NameCombo" Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellEditingTemplate>
                             </DataGridTemplateColumn>
@@ -761,6 +783,51 @@
 
                         </DataGrid.Columns>
                     </DataGrid>
+
+                    <!-- 2026-12-29: dòng tổng kẻ ô theo cột như "Chứng từ bán hàng" — cuộn ngang/đổi độ rộng theo lưới
+                         (Shared/Helpers/DataGridFooterSync, gắn ở code-behind). ColumnDefinitions cùng thứ tự với cột lưới. -->
+                    <Border Grid.Row="1"
+                            Background="{StaticResource AppColor.BackgroundSecondary}"
+                            BorderBrush="{StaticResource AppColor.BorderThin}"
+                            BorderThickness="0,1,0,0">
+                        <ScrollViewer x:Name="FooterScroll"
+                                      HorizontalScrollBarVisibility="Hidden"
+                                      VerticalScrollBarVisibility="Disabled"
+                                      Focusable="False">
+                        <!-- Lề phải 40 > thanh cuộn dọc của lưới, để footer cuộn được tới cuối như lưới. -->
+                        <Grid Margin="0,0,40,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>  <!-- Mã hàng -->
+                                <ColumnDefinition Width="220"/>  <!-- Tên hàng -->
+                                <ColumnDefinition Width="110"/>  <!-- Kho -->
+                                <ColumnDefinition Width="70"/>  <!-- Hàng KM -->
+                                <ColumnDefinition Width="95"/>  <!-- TK công nợ -->
+                                <ColumnDefinition Width="100"/>  <!-- TK doanh thu -->
+                                <ColumnDefinition Width="60"/>  <!-- ĐVT -->
+                                <ColumnDefinition Width="75"/>  <!-- Số lượng -->
+                                <ColumnDefinition Width="100"/>  <!-- Đơn giá -->
+                                <ColumnDefinition Width="80"/>  <!-- Tỷ lệ CK(%) -->
+                                <ColumnDefinition Width="110"/>  <!-- Thành tiền -->
+                                <ColumnDefinition Width="80"/>  <!-- Thuế suất -->
+                                <ColumnDefinition Width="100"/>  <!-- Tiền thuế -->
+                                <ColumnDefinition Width="40"/>  <!-- xoá -->
+                            </Grid.ColumnDefinitions>
+                            <controls:AppLabel Grid.Column="0" Grid.ColumnSpan="3"
+                                               Text="{Binding LineSummary}"
+                                               Style="{StaticResource AppTypography.LabelSection}"
+                                               VerticalAlignment="Center" Padding="6,10"/>
+                            <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="7"
+                                       Text="{Binding TotalQuantity, StringFormat=N0, ConverterCulture=vi-VN}"
+                                       FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center" Padding="6,10"/>
+                            <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="10"
+                                       Text="{Binding TotalPayment, Converter={StaticResource MoneyConverter}}"
+                                       FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center" Padding="6,10"/>
+                            <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="12"
+                                       Text="{Binding TotalTaxAmount, Converter={StaticResource MoneyConverter}}"
+                                       FontWeight="Bold" TextAlignment="Right" VerticalAlignment="Center" Padding="6,10"/>
+                        </Grid>
+                        </ScrollViewer>
+                    </Border>
                 </Grid>
             </TabItem>
 
@@ -871,12 +938,6 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
-                <controls:AppLabel Grid.Column="0"
-                                   Text="{Binding LineSummary}"
-                                   Style="{StaticResource AppTypography.BodyCaption}"
-                                   Foreground="{StaticResource AppColor.TextSecondary}"
-                                   Margin="0,0,24,0"
-                                   VerticalAlignment="Center"/>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <!-- Tổng tiền hàng -->

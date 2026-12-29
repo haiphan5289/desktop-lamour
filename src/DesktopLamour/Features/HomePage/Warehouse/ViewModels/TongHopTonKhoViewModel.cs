@@ -17,6 +17,7 @@ using DesktopLamour.Features.HomePage.Warehouses.Domain.UseCases;
 using DesktopLamour.Shared.Controls;
 using DesktopLamour.Shared.Helpers;
 using DesktopLamour.Shared.Models;
+using DesktopLamour.Shared.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
 
@@ -52,6 +53,10 @@ public partial class TongHopTonKhoViewModel : ViewModelBase
     [ObservableProperty] private decimal _totalImportQty;
     [ObservableProperty] private decimal _totalExportQty;
     [ObservableProperty] private decimal _totalClosingQty;
+    [ObservableProperty] private decimal _totalOpeningValue;
+    [ObservableProperty] private decimal _totalImportValue;
+    [ObservableProperty] private decimal _totalExportValue;
+    [ObservableProperty] private decimal _totalClosingValue;
 
     [ObservableProperty] private string           _periodPreset = "Tháng này";
     [ObservableProperty] private DateTime          _fromDate = new(DateTime.Today.Year, DateTime.Today.Month, 1);
@@ -119,8 +124,10 @@ public partial class TongHopTonKhoViewModel : ViewModelBase
         IGetCategoriesUseCase           getCategories,
         IGetProductUnitsUseCase         getProductUnits,
         IGetProductsUseCase             getProducts,
+        IDateRangeFilterStore           dateRangeStore,
         ILogger<TongHopTonKhoViewModel> logger)
     {
+        _dateRangeStore    = dateRangeStore;
         _navigationService = navigationService;
         _getSummary        = getSummary;
         _paramsWindowFactory = paramsWindowFactory;
@@ -144,7 +151,34 @@ public partial class TongHopTonKhoViewModel : ViewModelBase
                      ExportQtyValueFilter, ExportValueValueFilter, ClosingQtyValueFilter, ClosingValueValueFilter,
                  })
             filter.Changed = ApplyFilters;
+
+        RestoreDateRange();
     }
+
+    // ── 2026-12-26: nhớ Kỳ/Từ/Đến đã bấm "Đồng ý" tới khi tắt app (IDateRangeFilterStore) ─────────
+    // Chọn Kỳ ở combobox → nhớ Kỳ (hôm sau tính lại theo ngày mới); tự chọn ngày → nhớ đúng ngày đó,
+    // kể cả khi SyncPresetWithDates gắn nhãn Kỳ khớp.
+    private const string CustomPreset = "Tùy chọn";
+    private readonly IDateRangeFilterStore _dateRangeStore;
+    private bool _datesPickedByHand;
+
+    private static (DateTime From, DateTime To)? PeriodRange(string? period, DateTime today)
+        => period is null ? null : PresetRange(period, today);
+
+    private void RestoreDateRange()
+    {
+        if (_dateRangeStore.Recall(DateRangeFilterKeys.TongHopTonKho, PeriodRange) is not { } saved) return;
+        _applyingPeriod    = true;
+        PeriodPreset       = saved.Period ?? CustomPreset;
+        FromDate           = saved.From ?? FromDate;
+        ToDate             = saved.To   ?? ToDate;
+        _applyingPeriod    = false;
+        _datesPickedByHand = saved.Period is null || saved.Period == CustomPreset;
+    }
+
+    private void RememberDateRange()
+        => _dateRangeStore.Remember(DateRangeFilterKeys.TongHopTonKho,
+            _datesPickedByHand ? CustomPreset : PeriodPreset, FromDate, ToDate, PeriodRange, CustomPreset);
 
     [RelayCommand]
     private void GoBack() => _navigationService.GoBack();
@@ -203,6 +237,7 @@ public partial class TongHopTonKhoViewModel : ViewModelBase
     // Preset chỉ tính lại From/To client-side — không tự gọi BE, người dùng vẫn bấm "Lọc".
     partial void OnPeriodPresetChanged(string value)
     {
+        if (!_applyingPeriod) _datesPickedByHand = false;   // người dùng chọn Kỳ ở combobox
         if (PresetRange(value, DateTime.Today) is not { } range) return;
 
         var wasApplying = _applyingPeriod;
@@ -220,6 +255,7 @@ public partial class TongHopTonKhoViewModel : ViewModelBase
     private void SyncPresetWithDates()
     {
         if (_applyingPeriod) return;
+        _datesPickedByHand = true;
 
         string target = "Tùy chọn";
         if (PresetRange(PeriodPreset, DateTime.Today) is { } current && current.From == FromDate.Date && current.To == ToDate.Date)
@@ -306,7 +342,11 @@ public partial class TongHopTonKhoViewModel : ViewModelBase
         var window   = _paramsWindowFactory();
         window.DataContext = this;
         window.Owner       = System.Windows.Application.Current.MainWindow;
-        if (window.ShowDialog() == true) return true;
+        if (window.ShowDialog() == true)
+        {
+            RememberDateRange();
+            return true;
+        }
 
         RestoreParams(snapshot);
         return false;
@@ -462,6 +502,10 @@ public partial class TongHopTonKhoViewModel : ViewModelBase
         TotalImportQty  = dataRows.Sum(i => i.ImportQty);
         TotalExportQty  = dataRows.Sum(i => i.ExportQty);
         TotalClosingQty = dataRows.Sum(i => i.ClosingQty);
+        TotalOpeningValue = dataRows.Sum(i => i.OpeningValue);
+        TotalImportValue  = dataRows.Sum(i => i.ImportValue);
+        TotalExportValue  = dataRows.Sum(i => i.ExportValue);
+        TotalClosingValue = dataRows.Sum(i => i.ClosingValue);
     }
 
     private bool MatchesFilters(InventorySummaryItem i) =>
