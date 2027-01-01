@@ -29,6 +29,23 @@ public class ReportDisplayRow
     public string    CustomerDistrict { get; init; } = "";
     public string    CustomerWard     { get; init; } = "";
 
+    // 2026-12-31: cột tuỳ chọn (ẩn mặc định, chuột phải tiêu đề cột để hiện). Phone/Address lấy
+    // theo dimension Khách hàng nếu report có, không thì SĐT Nhân viên (Address rỗng) — gán trong
+    // SalesOrderReportViewModel.RebuildDisplayRows qua SetContact.
+    public int       PromotionQuantity { get; init; }
+    public string    Phone            { get; private set; } = "";
+    public string    Address          { get; private set; } = "";
+
+    public void SetContact(SummaryDimension? field, SalesOrderSummaryLineItem sample)
+    {
+        (Phone, Address) = field switch
+        {
+            SummaryDimension.Customer => (sample.CustomerPhone, sample.CustomerAddress),
+            SummaryDimension.Employee => (sample.EmployeePhone, ""),
+            _ => ("", ""),
+        };
+    }
+
     // Mã/Tên của dimension NGOÀI cho report 2 chiều — khớp bảng phẳng kiểu MISA: mọi dòng hiện
     // đủ cả 2 dimension làm cột thật (vd. Mã NV/Tên NV NGOÀI cột Mã hàng/Tên hàng vốn mang danh
     // tính dimension TRONG), không co gọn theo Expander như trước. Rỗng khi report chỉ 1 chiều.
@@ -102,6 +119,7 @@ public class ReportDisplayRow
             DiscountAmount = items.Sum(i => i.DiscountAmount),
             ReturnQuantity = items.Sum(i => i.ReturnQuantity),
             ReturnValue    = items.Sum(i => i.ReturnValue),
+            PromotionQuantity = items.Sum(i => i.PromotionQuantity),
             NetRevenue     = netRevenue,
             CostAmount     = costAmount,
             GrossProfit    = grossProfit,

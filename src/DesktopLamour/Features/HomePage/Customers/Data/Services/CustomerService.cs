@@ -68,7 +68,7 @@ public sealed class CustomerService : ICustomerService
         SetBearerToken();
 
         var response = await _httpClient.PostAsJsonAsync("/api/v1/customers", request, ct);
-        response.EnsureSuccessStatusCode();
+        await EnsureSuccessOrThrowAsync(response, ct);
 
         var created = await response.Content.ReadFromJsonAsync<CustomerResponseDto>(ct)
             ?? throw new InvalidOperationException("Empty response from create customer endpoint.");
@@ -82,7 +82,7 @@ public sealed class CustomerService : ICustomerService
         SetBearerToken();
 
         var response = await _httpClient.PutAsJsonAsync($"/api/v1/customers/{customerId}", request, ct);
-        response.EnsureSuccessStatusCode();
+        await EnsureSuccessOrThrowAsync(response, ct);
 
         var updated = await response.Content.ReadFromJsonAsync<CustomerResponseDto>(ct)
             ?? throw new InvalidOperationException("Empty response from update customer endpoint.");
@@ -106,7 +106,7 @@ public sealed class CustomerService : ICustomerService
         SetBearerToken();
 
         var response = await _httpClient.PostAsync($"/api/v1/customers/{customerId}/duplicate", null, ct);
-        response.EnsureSuccessStatusCode();
+        await EnsureSuccessOrThrowAsync(response, ct);
 
         var created = await response.Content.ReadFromJsonAsync<CustomerResponseDto>(ct)
             ?? throw new InvalidOperationException("Empty response from duplicate customer endpoint.");
@@ -145,4 +145,18 @@ public sealed class CustomerService : ICustomerService
 
     private sealed record NextCodeResponse(
         [property: System.Text.Json.Serialization.JsonPropertyName("code")] string Code);
+
+    // Lỗi nghiệp vụ từ BE (vd "Số điện thoại ... đã thuộc khách hàng KH00179 - Chị Xuân.") trả về
+    // {"error": "..."} — đọc ra để màn hình báo đúng lý do thay vì "400 Bad Request".
+    private static async Task EnsureSuccessOrThrowAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        if (response.IsSuccessStatusCode) return;
+        ApiErrorResponse? body = null;
+        try { body = await response.Content.ReadFromJsonAsync<ApiErrorResponse>(ct); }
+        catch (System.Text.Json.JsonException) { }
+        throw new Exception(body?.Error ?? $"Lỗi {(int)response.StatusCode}");
+    }
+
+    private sealed record ApiErrorResponse(
+        [property: System.Text.Json.Serialization.JsonPropertyName("error")] string? Error);
 }

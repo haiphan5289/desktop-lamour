@@ -57,6 +57,7 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
     [ObservableProperty] private int     _totalReturnQuantity;
     [ObservableProperty] private decimal _totalReturnValue;
     [ObservableProperty] private decimal _totalPriceReduction;
+    [ObservableProperty] private int     _totalPromotionQuantity;
 
     // ── Per-column filter row, embedded directly in each header (no popup) ─────
     // Text columns: plain textbox, case-insensitive Contains against the cell's displayed text.
@@ -72,6 +73,8 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
     [ObservableProperty] private string _filterLineDescription = string.Empty;
     [ObservableProperty] private string _filterUnit           = string.Empty;
     [ObservableProperty] private string _filterEmployeeName   = string.Empty;
+    [ObservableProperty] private string _filterCustomerPhone   = string.Empty;
+    [ObservableProperty] private string _filterCustomerAddress = string.Empty;
 
     partial void OnFilterDocumentNumberChanged(string value) => ApplyFilters();
     partial void OnFilterDescriptionChanged(string value)    => ApplyFilters();
@@ -82,6 +85,8 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
     partial void OnFilterUnitChanged(string value)           => ApplyFilters();
     partial void OnFilterLineDescriptionChanged(string value) => ApplyFilters();
     partial void OnFilterEmployeeNameChanged(string value)   => ApplyFilters();
+    partial void OnFilterCustomerPhoneChanged(string value)   => ApplyFilters();
+    partial void OnFilterCustomerAddressChanged(string value) => ApplyFilters();
 
     public DateColumnFilter AccountingDateFilter { get; } = new();
     public DateColumnFilter DocumentDateFilter   { get; } = new();
@@ -93,6 +98,7 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
     public NumericColumnFilter ReturnQuantityFilter { get; } = new();
     public NumericColumnFilter ReturnValueFilter    { get; } = new();
     public NumericColumnFilter PriceReductionFilter { get; } = new();
+    public NumericColumnFilter PromotionQuantityFilter { get; } = new();
 
     private void WireColumnFilters()
     {
@@ -105,6 +111,7 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
         ReturnQuantityFilter.Changed = ApplyFilters;
         ReturnValueFilter.Changed    = ApplyFilters;
         PriceReductionFilter.Changed = ApplyFilters;
+        PromotionQuantityFilter.Changed = ApplyFilters;
     }
 
     [RelayCommand]
@@ -112,14 +119,14 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
     {
         FilterDocumentNumber = FilterDescription = FilterCustomerCode = FilterCustomerName =
             FilterProductCode = FilterProductName = FilterUnit = FilterEmployeeName =
-            FilterLineDescription = string.Empty;
+            FilterLineDescription = FilterCustomerPhone = FilterCustomerAddress = string.Empty;
 
         AccountingDateFilter.Operator = FilterOperator.Equal;
         AccountingDateFilter.Value    = null;
         DocumentDateFilter.Operator   = FilterOperator.Equal;
         DocumentDateFilter.Value      = null;
 
-        foreach (var f in new[] { QuantityFilter, UnitPriceFilter, SalesAmountFilter, DiscountAmountFilter, ReturnQuantityFilter, ReturnValueFilter, PriceReductionFilter })
+        foreach (var f in new[] { QuantityFilter, UnitPriceFilter, SalesAmountFilter, DiscountAmountFilter, ReturnQuantityFilter, ReturnValueFilter, PriceReductionFilter, PromotionQuantityFilter })
         {
             f.Operator  = FilterOperator.LessOrEqual;
             f.ValueText = string.Empty;
@@ -289,6 +296,7 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
         TotalReturnQuantity = Items.Sum(i => i.ReturnQuantity);
         TotalReturnValue    = Items.Sum(i => i.ReturnValue);
         TotalPriceReduction = Items.Sum(i => i.PriceReductionValue);
+        TotalPromotionQuantity = Items.Sum(i => i.PromotionQuantity);
     }
 
     private bool MatchesAllFilters(SalesOrderReportLineItem item)
@@ -303,6 +311,9 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
         && Matches(FilterLineDescription, item.ProductName)   // cột "Diễn giải" hiển thị Tên hàng
         && Matches(FilterUnit, item.Unit)
         && Matches(FilterEmployeeName, item.EmployeeName ?? "")
+        && Matches(FilterCustomerPhone, item.CustomerPhone)
+        && Matches(FilterCustomerAddress, item.CustomerAddress)
+        && PromotionQuantityFilter.Matches(item.PromotionQuantity)
         && QuantityFilter.Matches(item.Quantity)
         && UnitPriceFilter.Matches(item.UnitPrice)
         && SalesAmountFilter.Matches(item.SalesAmount)
@@ -399,70 +410,152 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
         }
     }
 
+    // 2026-12-31: In / Xuất khẩu / Email / Zalo lấy đúng các cột ĐANG HIỆN trên lưới (View cấp qua
+    // ExportColumnsProvider, theo DisplayIndex) và đúng các dòng đang hiện sau lọc (Items) — giống
+    // báo cáo tổng hợp. Excel theo mẫu MISA: tiêu đề, dòng kỳ báo cáo, tiêu đề cột nền xanh, dòng tổng.
+    public Func<IReadOnlyList<ReportExportColumn>>? ExportColumnsProvider { get; set; }
+
+    private static readonly ReportExportColumn[] FallbackExportColumns =
+    {
+        new("Ngày hạch toán", nameof(SalesOrderReportLineItem.AccountingDate), 135),
+        new("Ngày chứng từ", nameof(SalesOrderReportLineItem.DocumentDate), 135),
+        new("Số chứng từ", nameof(SalesOrderReportLineItem.DocumentNumber), 100),
+        new("Diễn giải chung", nameof(SalesOrderReportLineItem.Description), 180),
+        new("Mã khách hàng", nameof(SalesOrderReportLineItem.CustomerCode), 110),
+        new("Tên khách hàng", nameof(SalesOrderReportLineItem.CustomerName), 150),
+        new("Số điện thoại", nameof(SalesOrderReportLineItem.CustomerPhone), 120),
+        new("Địa chỉ", nameof(SalesOrderReportLineItem.CustomerAddress), 220),
+        new("Mã hàng", nameof(SalesOrderReportLineItem.ProductCode), 90),
+        new("Tên hàng", nameof(SalesOrderReportLineItem.ProductName), 220),
+        new("ĐVT", nameof(SalesOrderReportLineItem.Unit), 70),
+        new("Tổng số lượng bán", nameof(SalesOrderReportLineItem.Quantity), 120),
+        new("Đơn giá", nameof(SalesOrderReportLineItem.UnitPrice), 120),
+        new("Doanh số bán", nameof(SalesOrderReportLineItem.SalesAmount), 130),
+        new("Chiết khấu", nameof(SalesOrderReportLineItem.DiscountAmount), 130),
+        new("Tổng số lượng trả lại", nameof(SalesOrderReportLineItem.ReturnQuantity), 160),
+        new("Giá trị trả lại", nameof(SalesOrderReportLineItem.ReturnValue), 130),
+        new("Giá trị giảm giá", nameof(SalesOrderReportLineItem.PriceReductionValue), 140),
+        new("Tên nhân viên bán hàng", nameof(SalesOrderReportLineItem.EmployeeName), 200),
+    };
+
+    // Cột có tổng ở thanh tổng dưới lưới (Đơn giá không cộng dồn).
+    private static readonly HashSet<string> SummableColumns = new()
+    {
+        nameof(SalesOrderReportLineItem.Quantity),       nameof(SalesOrderReportLineItem.PromotionQuantity),
+        nameof(SalesOrderReportLineItem.SalesAmount),    nameof(SalesOrderReportLineItem.DiscountAmount),
+        nameof(SalesOrderReportLineItem.ReturnQuantity), nameof(SalesOrderReportLineItem.ReturnValue),
+        nameof(SalesOrderReportLineItem.PriceReductionValue),
+    };
+
+    private IReadOnlyList<ReportExportColumn> ExportColumns() =>
+        ExportColumnsProvider?.Invoke() is { Count: > 0 } visible ? visible : FallbackExportColumns;
+
+    private static object? ReadColumnValue(SalesOrderReportLineItem line, string path) =>
+        typeof(SalesOrderReportLineItem).GetProperty(path)?.GetValue(line);
+
+    private static decimal SumColumn(IEnumerable<SalesOrderReportLineItem> lines, string path) =>
+        lines.Sum(l => Convert.ToDecimal(ReadColumnValue(l, path) ?? 0m));
+
+    private static bool IsQuantityColumn(string path) =>
+        path is nameof(SalesOrderReportLineItem.Quantity) or nameof(SalesOrderReportLineItem.PromotionQuantity)
+             or nameof(SalesOrderReportLineItem.ReturnQuantity);
+
     private ClosedXML.Excel.XLWorkbook BuildWorkbook()
     {
+        var columns = ExportColumns();
+        var lastCol = columns.Count;
+
         var workbook  = new ClosedXML.Excel.XLWorkbook();
         var worksheet = workbook.Worksheets.Add("Sổ chi tiết");
+        worksheet.Style.Font.FontName = "Times New Roman";
+        worksheet.Style.Font.FontSize = 11;
 
-        // 2026-09-18: khớp bộ cột mới theo mẫu MISA — thêm Ngày chứng từ/Diễn giải chung/Diễn giải/
-        // Mã khách hàng, bỏ Nhân viên (không có trong mẫu), đổi tên Khách hàng→Tên khách hàng và
-        // Số lượng→Tổng số lượng bán (xem DataGrid.Columns trong View để khớp đúng thứ tự).
-        string[] headers =
+        var center    = ClosedXML.Excel.XLAlignmentHorizontalValues.Center;
+        var thin      = ClosedXML.Excel.XLBorderStyleValues.Thin;
+        var gridColor = ClosedXML.Excel.XLColor.FromHtml("#A6A6A6");
+
+        var titleRange = worksheet.Range(1, 1, 1, lastCol);
+        titleRange.Merge();
+        titleRange.Value = ReportTitle;
+        titleRange.Style.Font.Bold     = true;
+        titleRange.Style.Font.FontSize = 14;
+        titleRange.Style.Alignment.Horizontal = center;
+
+        var periodRange = worksheet.Range(2, 1, 2, lastCol);
+        periodRange.Merge();
+        periodRange.Value = Subtitle;
+        periodRange.Style.Font.Bold = true;
+        periodRange.Style.Alignment.Horizontal = center;
+
+        const int headerRow = 3;
+        for (var c = 0; c < lastCol; c++)
+            worksheet.Cell(headerRow, c + 1).Value = columns[c].Header;
+        var headerRange = worksheet.Range(headerRow, 1, headerRow, lastCol);
+        headerRange.Style.Fill.BackgroundColor = ClosedXML.Excel.XLColor.FromHtml("#C5D9F1");
+        headerRange.Style.Alignment.Horizontal = center;
+        headerRange.Style.Font.Bold = true;
+
+        void WriteCell(int r, int c, object? value, string path)
         {
-            "Ngày hạch toán", "Ngày chứng từ", "Số chứng từ", "Diễn giải chung", "Diễn giải",
-            "Mã khách hàng", "Tên khách hàng", "Mã hàng", "Tên hàng", "ĐVT",
-            "Tổng số lượng bán", "Đơn giá", "Doanh số bán", "Chiết khấu", "Tổng số lượng trả lại",
-            "Giá trị trả lại", "Giá trị giảm giá", "Tên nhân viên bán hàng",
-        };
-        for (var i = 0; i < headers.Length; i++)
-        {
-            var cell = worksheet.Cell(1, i + 1);
-            cell.Value           = headers[i];
-            cell.Style.Font.Bold = true;
+            var cell = worksheet.Cell(r, c);
+            switch (value)
+            {
+                case int i:
+                    cell.Value = i;
+                    cell.Style.NumberFormat.Format = "#,##0;[Red]-#,##0";
+                    break;
+                case decimal d:
+                    cell.Value = IsQuantityColumn(path) ? (int)d : d;
+                    cell.Style.NumberFormat.Format = "#,##0;[Red]-#,##0";
+                    break;
+                case DateTime dt:
+                    cell.SetValue(dt.ToString("dd/MM/yyyy"));
+                    break;
+                default:
+                    // Mã hàng/khách/SĐT là chữ (vd "0909…") — ghi dạng text để Excel không đổi thành số.
+                    cell.SetValue(value?.ToString() ?? "");
+                    break;
+            }
         }
 
-        var row = 2;
+        var row = headerRow + 1;
         foreach (var line in Items)
         {
-            worksheet.Cell(row, 1).Value  = line.AccountingDate.ToString("dd/MM/yyyy");
-            worksheet.Cell(row, 2).Value  = line.DocumentDate.ToString("dd/MM/yyyy");
-            worksheet.Cell(row, 3).Value  = line.DocumentNumber;
-            worksheet.Cell(row, 4).Value  = line.Description ?? "";
-            worksheet.Cell(row, 5).Value  = line.ProductName;
-            worksheet.Cell(row, 6).Value  = line.CustomerCode;
-            worksheet.Cell(row, 7).Value  = line.CustomerName;
-            worksheet.Cell(row, 8).Value  = line.ProductCode;
-            worksheet.Cell(row, 9).Value  = line.ProductName;
-            worksheet.Cell(row, 10).Value = line.Unit;
-            worksheet.Cell(row, 11).Value = line.Quantity;
-            worksheet.Cell(row, 12).Value = line.UnitPrice;
-            worksheet.Cell(row, 13).Value = line.SalesAmount;
-            worksheet.Cell(row, 14).Value = line.DiscountAmount;
-            worksheet.Cell(row, 15).Value = line.ReturnQuantity;
-            worksheet.Cell(row, 16).Value = line.ReturnValue;
-            worksheet.Cell(row, 17).Value = line.PriceReductionValue;
-            worksheet.Cell(row, 18).Value = line.EmployeeName ?? "";
+            for (var c = 0; c < lastCol; c++)
+                WriteCell(row, c + 1, ReadColumnValue(line, columns[c].PropertyPath), columns[c].PropertyPath);
             row++;
         }
 
-        worksheet.Cell(row, 9).Value             = "Tổng cộng";
-        worksheet.Cell(row, 9).Style.Font.Bold   = true;
-        worksheet.Cell(row, 11).Value             = TotalQuantity;
-        worksheet.Cell(row, 11).Style.Font.Bold   = true;
-        worksheet.Cell(row, 13).Value             = TotalSalesAmount;
-        worksheet.Cell(row, 13).Style.Font.Bold   = true;
-        worksheet.Cell(row, 14).Value             = TotalDiscountAmount;
-        worksheet.Cell(row, 14).Style.Font.Bold   = true;
-        worksheet.Cell(row, 15).Value             = TotalReturnQuantity;
-        worksheet.Cell(row, 15).Style.Font.Bold   = true;
-        worksheet.Cell(row, 16).Value             = TotalReturnValue;
-        worksheet.Cell(row, 16).Style.Font.Bold   = true;
-        worksheet.Cell(row, 17).Value             = TotalPriceReduction;
-        worksheet.Cell(row, 17).Style.Font.Bold   = true;
+        var footerRow = row;
+        worksheet.Cell(footerRow, 1).SetValue($"Số dòng = {Items.Count}");
+        for (var c = 1; c < lastCol; c++)
+        {
+            var path = columns[c].PropertyPath;
+            if (SummableColumns.Contains(path)) WriteCell(footerRow, c + 1, SumColumn(Items, path), path);
+        }
+        var footerRange = worksheet.Range(footerRow, 1, footerRow, lastCol);
+        footerRange.Style.Fill.BackgroundColor = ClosedXML.Excel.XLColor.FromHtml("#F2F2F2");
+        footerRange.Style.Font.Bold = true;
 
-        worksheet.Columns().AdjustToContents();
+        var table = worksheet.Range(headerRow, 1, footerRow, lastCol);
+        table.Style.Border.OutsideBorder      = thin;
+        table.Style.Border.InsideBorder       = thin;
+        table.Style.Border.OutsideBorderColor = gridColor;
+        table.Style.Border.InsideBorderColor  = gridColor;
+
+        worksheet.Columns(1, lastCol).AdjustToContents(headerRow, footerRow);
+        worksheet.SheetView.FreezeRows(headerRow);
         return workbook;
     }
+
+    private static string FormatPrintValue(object? value, string path) => value switch
+    {
+        DateTime dt => dt.ToString("dd/MM/yyyy"),
+        int i       => i.ToString("N0", CultureInfo.GetCultureInfo("vi-VN")),
+        decimal d when IsQuantityColumn(path) => ((int)d).ToString("N0", CultureInfo.GetCultureInfo("vi-VN")),
+        decimal d   => FormatMoney(d),
+        _           => value?.ToString() ?? "",
+    };
 
     private FlowDocument BuildReportDocument()
     {
@@ -485,61 +578,32 @@ public partial class SalesOrderReportDetailViewModel : ViewModelBase, INavigatio
             Margin        = new Thickness(0, 0, 0, 12),
         });
 
-        // 2026-09-18: khớp bộ cột mới theo mẫu MISA — thêm Ngày CT/Diễn giải chung/Diễn giải/Mã KH,
-        // bỏ Nhân viên. "Mã hàng" vẫn không có trong bản in (giữ nguyên như trước, chỉ Excel export
-        // mới liệt kê đủ cả mã lẫn tên hàng) để bảng in không quá chật.
+        // Cột in = cột đang hiện; độ rộng chia theo tỉ lệ độ rộng cột trên lưới (Star) để vừa khổ giấy.
+        var columns = ExportColumns();
         var table = new Table { CellSpacing = 0, Margin = new Thickness(0, 4, 0, 4) };
-        foreach (var width in new[] { 50, 50, 60, 70, 70, 45, 75, 75, 35, 35, 55, 60, 55, 40, 55, 50, 70 })
-            table.Columns.Add(new TableColumn { Width = new GridLength(width) });
+        foreach (var column in columns)
+            table.Columns.Add(new TableColumn { Width = new GridLength(column.Width > 0 ? column.Width : 100, GridUnitType.Star) });
 
         var rowGroup = new TableRowGroup();
-        rowGroup.Rows.Add(HeaderRow(
-            "Ngày HT", "Ngày CT", "Số chứng từ", "Diễn giải chung", "Diễn giải",
-            "Mã KH", "Khách hàng", "Tên hàng", "ĐVT", "SL", "Đơn giá",
-            "Doanh số bán", "Chiết khấu", "SL trả lại", "Giá trị trả lại", "Giảm giá", "Nhân viên"));
+        rowGroup.Rows.Add(HeaderRow(columns.Select(c => c.Header).ToArray()));
 
         foreach (var line in Items)
-        {
-            rowGroup.Rows.Add(DataRow(
-                line.AccountingDate.ToString("dd/MM/yyyy"),
-                line.DocumentDate.ToString("dd/MM/yyyy"),
-                line.DocumentNumber,
-                line.Description ?? "",
-                line.ProductName,
-                line.CustomerCode,
-                line.CustomerName,
-                line.ProductName,
-                line.Unit,
-                line.Quantity.ToString(),
-                FormatMoney(line.UnitPrice),
-                FormatMoney(line.SalesAmount),
-                FormatMoney(line.DiscountAmount),
-                line.ReturnQuantity.ToString(),
-                FormatMoney(line.ReturnValue),
-                FormatMoney(line.PriceReductionValue),
-                line.EmployeeName ?? ""));
-        }
+            rowGroup.Rows.Add(DataRow(columns.Select(c => FormatPrintValue(ReadColumnValue(line, c.PropertyPath), c.PropertyPath)).ToArray()));
 
-        rowGroup.Rows.Add(TotalsRow());
+        var totals = new TableRow { Background = Brushes.WhiteSmoke };
+        for (var c = 0; c < columns.Count; c++)
+        {
+            var path = columns[c].PropertyPath;
+            var text = c == 0 ? $"Số dòng = {Items.Count}"
+                     : SummableColumns.Contains(path) ? FormatPrintValue(SumColumn(Items, path), path)
+                     : "";
+            totals.Cells.Add(BoldCell(text));
+        }
+        rowGroup.Rows.Add(totals);
+
         table.RowGroups.Add(rowGroup);
         doc.Blocks.Add(table);
-
         return doc;
-    }
-
-    private TableRow TotalsRow()
-    {
-        var row = new TableRow { Background = Brushes.WhiteSmoke };
-        row.Cells.Add(BoldCell("Tổng cộng", 9));
-        row.Cells.Add(BoldCell(TotalQuantity.ToString()));
-        row.Cells.Add(BoldCell(""));
-        row.Cells.Add(BoldCell(FormatMoney(TotalSalesAmount)));
-        row.Cells.Add(BoldCell(FormatMoney(TotalDiscountAmount)));
-        row.Cells.Add(BoldCell(TotalReturnQuantity.ToString()));
-        row.Cells.Add(BoldCell(FormatMoney(TotalReturnValue)));
-        row.Cells.Add(BoldCell(FormatMoney(TotalPriceReduction)));
-        row.Cells.Add(BoldCell(""));
-        return row;
     }
 
     private static TableCell BoldCell(string text, int columnSpan = 1)

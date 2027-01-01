@@ -413,7 +413,12 @@
             <!-- ── Tab 1: Hàng tiền ── -->
             <TabItem Header="1. Hàng tiền" Style="{StaticResource AppTabItem.Modern}">
                 <Grid>
+                    <!-- 2026-12-30: tắt ảo hoá dòng + cuộn mượt theo pixel — trước đó cuộn thì dòng dựng không kịp,
+                         hiện dòng trống (chỉ còn ô tick). Chứng từ chỉ vài chục dòng nên dựng sẵn hết không chậm. -->
                     <DataGrid x:Name="LinesDataGrid"
+                              EnableRowVirtualization="False"
+                              VirtualizingPanel.IsVirtualizing="False"
+                              ScrollViewer.CanContentScroll="False"
                               ItemsSource="{Binding Lines}"
                               AutoGenerateColumns="False"
                               CanUserAddRows="False"
@@ -660,7 +665,12 @@
 
             <!-- ── Tab 2: Thuế ── -->
             <TabItem Header="2. Thuế" Style="{StaticResource AppTabItem.Modern}">
+                <!-- 2026-12-30: tắt ảo hoá dòng + cuộn mượt theo pixel — trước đó cuộn thì dòng dựng không kịp,
+                     hiện dòng trống (chỉ còn ô tick). Chứng từ chỉ vài chục dòng nên dựng sẵn hết không chậm. -->
                 <DataGrid ItemsSource="{Binding Lines}"
+                          EnableRowVirtualization="False"
+                          VirtualizingPanel.IsVirtualizing="False"
+                          ScrollViewer.CanContentScroll="False"
                           AutoGenerateColumns="False"
                           CanUserAddRows="False"
                           CanUserDeleteRows="False"
@@ -737,7 +747,12 @@
 
             <!-- ── Tab 3: Giá vốn ── -->
             <TabItem Header="3. Giá vốn" Style="{StaticResource AppTabItem.Modern}">
+                <!-- 2026-12-30: tắt ảo hoá dòng + cuộn mượt theo pixel — trước đó cuộn thì dòng dựng không kịp,
+                     hiện dòng trống (chỉ còn ô tick). Chứng từ chỉ vài chục dòng nên dựng sẵn hết không chậm. -->
                 <DataGrid ItemsSource="{Binding Lines}"
+                          EnableRowVirtualization="False"
+                          VirtualizingPanel.IsVirtualizing="False"
+                          ScrollViewer.CanContentScroll="False"
                           AutoGenerateColumns="False"
                           CanUserAddRows="False"
                           CanUserDeleteRows="False"
@@ -843,7 +858,12 @@
                  (Công trình, Đơn đặt hàng, Hợp đồng bán, Đối tượng THCP, Số khế ước, Mã thống kê)
                  không có master data trong hệ thống, bỏ qua theo yêu cầu. ── -->
             <TabItem Header="4. Thống kê" Style="{StaticResource AppTabItem.Modern}">
+                <!-- 2026-12-30: tắt ảo hoá dòng + cuộn mượt theo pixel — trước đó cuộn thì dòng dựng không kịp,
+                     hiện dòng trống (chỉ còn ô tick). Chứng từ chỉ vài chục dòng nên dựng sẵn hết không chậm. -->
                 <DataGrid ItemsSource="{Binding Lines}"
+                          EnableRowVirtualization="False"
+                          VirtualizingPanel.IsVirtualizing="False"
+                          ScrollViewer.CanContentScroll="False"
                           AutoGenerateColumns="False"
                           CanUserAddRows="False"
                           CanUserDeleteRows="False"

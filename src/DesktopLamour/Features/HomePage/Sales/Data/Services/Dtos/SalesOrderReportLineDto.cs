@@ -35,4 +35,10 @@ public class SalesOrderReportLineDto
     [JsonPropertyName("discount_amount")]   public decimal  DiscountAmount   { get; set; }
     [JsonPropertyName("return_quantity")]   public int      ReturnQuantity   { get; set; }
     [JsonPropertyName("return_value")]      public decimal  ReturnValue      { get; set; }
+
+    // 2026-12-31: cột tuỳ chọn SĐT/Địa chỉ khách + Số lượng KM (dòng khuyến mại: Quantity = 0).
+    [JsonPropertyName("customer_phone")]     public string   CustomerPhone     { get; set; } = "";
+    [JsonPropertyName("customer_address")]   public string   CustomerAddress   { get; set; } = "";
+    [JsonPropertyName("is_promotion")]       public bool     IsPromotion       { get; set; }
+    [JsonPropertyName("promotion_quantity")] public int      PromotionQuantity { get; set; }
 }

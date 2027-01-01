@@ -21,7 +21,7 @@ public partial class App : Application
 {
     private IServiceProvider _serviceProvider = null!;
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
@@ -37,12 +37,22 @@ public partial class App : Application
 
         var serverUrl = config["ServerUrl"] ?? "http://localhost:5282";
 
+        // 2026-12-31: tự cập nhật theo máy chủ TRƯỚC khi mở màn đăng nhập (xem ClientUpdater).
+        // Trong lúc kiểm tra, đóng cửa sổ "Đang cập nhật" không được làm tắt app.
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        if (await Core.Update.ClientUpdater.TryUpdateAsync(serverUrl))
+        {
+            Shutdown();
+            return;
+        }
+
         var services = new ServiceCollection();
         ConfigureServices(services, serverUrl);
         _serviceProvider = services.BuildServiceProvider();
 
         var mainWindow = _serviceProvider.GetRequiredService<MainWindow.MainWindow>();
         mainWindow.Show();
+        ShutdownMode = ShutdownMode.OnLastWindowClose;
     }
 
     // 2026-11-15: chữ toàn app "mờ, nhạt". Style ngầm định TargetType=Window trong App.xaml KHÔNG áp

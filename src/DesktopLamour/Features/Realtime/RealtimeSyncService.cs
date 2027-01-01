@@ -2,6 +2,7 @@
 // Copyright © 2026 DesktopLamour. All rights reserved.
 
 using DesktopLamour.Core.Storage;
+using DesktopLamour.Core.Update;
 using DesktopLamour.Features.HomePage.AccountSettings.Data.Cache;
 using DesktopLamour.Features.HomePage.AccountSettings.Data.Services.Dtos;
 using DesktopLamour.Features.HomePage.Categories.Data.Cache;
@@ -20,6 +21,7 @@ using DesktopLamour.Features.HomePage.Warehouses.Data.Cache;
 using DesktopLamour.Features.HomePage.Warehouses.Data.Services.Dtos;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.Logging;
+using System.Text.Json.Serialization;
 
 namespace DesktopLamour.Features.Realtime;
 
@@ -40,6 +42,7 @@ public sealed class RealtimeSyncService : IRealtimeSyncService
     private readonly IWarehouseSettingCacheStore  _warehouseCache;
     private readonly IDepartmentCacheStore        _departmentCache;
     private readonly IExpenseCategoryCacheStore   _expenseCategoryCache;
+    private readonly IUpdateNotifier              _updateNotifier;
     private readonly ILogger<RealtimeSyncService> _logger;
     private readonly string                       _serverUrl;
     private HubConnection?                        _connection;
@@ -56,6 +59,7 @@ public sealed class RealtimeSyncService : IRealtimeSyncService
         IWarehouseSettingCacheStore warehouseCache,
         IDepartmentCacheStore departmentCache,
         IExpenseCategoryCacheStore expenseCategoryCache,
+        IUpdateNotifier updateNotifier,
         ILogger<RealtimeSyncService> logger,
         string serverUrl)
     {
@@ -70,6 +74,7 @@ public sealed class RealtimeSyncService : IRealtimeSyncService
         _warehouseCache       = warehouseCache;
         _departmentCache      = departmentCache;
         _expenseCategoryCache = expenseCategoryCache;
+        _updateNotifier       = updateNotifier;
         _logger               = logger;
         _serverUrl            = serverUrl;
     }
@@ -132,9 +137,19 @@ public sealed class RealtimeSyncService : IRealtimeSyncService
         _connection.On<ExpenseCategoryResponseDto>("ExpenseCategoryUpdated", _expenseCategoryCache.Upsert);
         _connection.On<int>("ExpenseCategoryDeleted", _expenseCategoryCache.Remove);
 
+        // Máy chủ vừa có gói WPF mới (BE ClientUpdateWatcherHostedService) → popup mời cập nhật.
+        _connection.On<ClientUpdatePush>("ClientUpdateAvailable", push => _updateNotifier.OnUpdateAvailable(push.Version));
+
         _connection.Reconnecting += error =>
         {
             _logger.LogWarning(error, "Realtime sync connection lost, reconnecting...");
+            return Task.CompletedTask;
+        };
+
+        // Rớt mạng / BE khởi động lại có thể lỡ thông báo → kết nối lại thì hỏi máy chủ 1 lần.
+        _connection.Reconnected += connectionId =>
+        {
+            _ = _updateNotifier.CheckServerAsync();
             return Task.CompletedTask;
         };
 
@@ -142,6 +157,7 @@ public sealed class RealtimeSyncService : IRealtimeSyncService
         {
             await _connection.StartAsync(ct);
             _logger.LogInformation("Realtime sync connected to {Url}", _serverUrl);
+            _ = _updateNotifier.CheckServerAsync(); // có bản mới từ lúc mở app tới lúc đăng nhập
         }
         catch (Exception ex)
         {
@@ -156,5 +172,10 @@ public sealed class RealtimeSyncService : IRealtimeSyncService
             await _connection.DisposeAsync();
             _connection = null;
         }
+    }
+
+    public sealed class ClientUpdatePush
+    {
+        [JsonPropertyName("version")] public string? Version { get; set; }
     }
 }

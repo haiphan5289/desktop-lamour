@@ -118,6 +118,7 @@
                       ScrollViewer.CanContentScroll="True"
                       VirtualizingPanel.ScrollUnit="Pixel"
                       MouseDoubleClick="ReportGrid_MouseDoubleClick"
+                      PreviewMouseRightButtonUp="ReportGrid_PreviewMouseRightButtonUp"
                       Visibility="{Binding HasLines, Converter={StaticResource BoolToVisibilityConverter}}">
                 <!-- HorizontalContentAlignment="Stretch" — DataGridColumnHeader tự canh giữa nội
                      dung theo chiều rộng tự nhiên; thiếu Stretch thì StackPanel (nhãn cột + ô lọc)
@@ -224,7 +225,7 @@
                                                      Ô nhãn = tổng các cột văn bản đầu lưới (0..5: Mã/Tên NGOÀI, Tên GIỮA, Mã/Tên hàng, ĐVT) TRỪ 32px
                                                      của nút −/+ (Width 20 + Margin 6+6 trong ToggleButton.Template) — trước đây quên trừ nên mọi cột
                                                      số bị lệch phải ~32px. Cột ẩn (Collapsed) tự ra 0. Index cột phải khớp thứ tự DataGrid.Columns:
-                                                     6 SL bán, 7 Doanh số, 8 Chiết khấu, 9 SL trả lại, 10 GT trả lại, 11 GT giảm giá, 12 DT thuần. -->
+                                                     0–7 nhãn nhóm (gồm SĐT/Địa chỉ), 8 SL bán, 9 SL KM, 10 Doanh số, 11 Chiết khấu, 12 SL trả lại, 13 GT trả lại, 14 GT giảm giá, 15 DT thuần. -->
                                                 <Expander.Header>
                                                     <DockPanel Margin="0,4" LastChildFill="False">
 
@@ -243,32 +244,14 @@
                                                                     <Binding Path="Columns[4].Visibility"  RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
                                                                     <Binding Path="Columns[5].ActualWidth" RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
                                                                     <Binding Path="Columns[5].Visibility"  RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
-                                                                </MultiBinding>
+                                                                    <Binding Path="Columns[6].ActualWidth" RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
+                                                                    <Binding Path="Columns[6].Visibility"  RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
+                                                                    <Binding Path="Columns[7].ActualWidth" RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
+                                                                    <Binding Path="Columns[7].Visibility"  RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
+</MultiBinding>
                                                             </Border.Width>
                                                             <TextBlock FontWeight="Bold" Margin="8,0,0,0" VerticalAlignment="Center"
                                                                        Text="{Binding Items, Converter={StaticResource GroupHeaderTextConverter}}"/>
-                                                        </Border>
-
-                                                        <Border DockPanel.Dock="Left" HorizontalAlignment="Left" BorderBrush="{StaticResource AppColor.BorderThin}" BorderThickness="0,0,1,0">
-                                                            <Border.Width>
-                                                                <MultiBinding Converter="{StaticResource ColumnSpanWidthConverter}">
-                                                                    <Binding Path="Columns[6].ActualWidth" RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
-                                                                    <Binding Path="Columns[6].Visibility"  RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
-                                                                </MultiBinding>
-                                                            </Border.Width>
-                                                            <TextBlock FontWeight="Bold" HorizontalAlignment="Right" Margin="0,0,6,0" VerticalAlignment="Center" helpers:NegativeAmountHighlight.IsEnabled="True"
-                                                                       Text="{Binding Items, Converter={StaticResource GroupSumConverter}, ConverterParameter=Quantity}"/>
-                                                        </Border>
-
-                                                        <Border DockPanel.Dock="Left" HorizontalAlignment="Left" BorderBrush="{StaticResource AppColor.BorderThin}" BorderThickness="0,0,1,0">
-                                                            <Border.Width>
-                                                                <MultiBinding Converter="{StaticResource ColumnSpanWidthConverter}">
-                                                                    <Binding Path="Columns[7].ActualWidth" RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
-                                                                    <Binding Path="Columns[7].Visibility"  RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
-                                                                </MultiBinding>
-                                                            </Border.Width>
-                                                            <TextBlock FontWeight="Bold" HorizontalAlignment="Right" Margin="0,0,6,0" VerticalAlignment="Center" helpers:NegativeAmountHighlight.IsEnabled="True"
-                                                                       Text="{Binding Items, Converter={StaticResource GroupSumConverter}, ConverterParameter=SalesAmount}"/>
                                                         </Border>
 
                                                         <Border DockPanel.Dock="Left" HorizontalAlignment="Left" BorderBrush="{StaticResource AppColor.BorderThin}" BorderThickness="0,0,1,0">
@@ -279,7 +262,7 @@
                                                                 </MultiBinding>
                                                             </Border.Width>
                                                             <TextBlock FontWeight="Bold" HorizontalAlignment="Right" Margin="0,0,6,0" VerticalAlignment="Center" helpers:NegativeAmountHighlight.IsEnabled="True"
-                                                                       Text="{Binding Items, Converter={StaticResource GroupSumConverter}, ConverterParameter=DiscountAmount}"/>
+                                                                       Text="{Binding Items, Converter={StaticResource GroupSumConverter}, ConverterParameter=Quantity}"/>
                                                         </Border>
 
                                                         <Border DockPanel.Dock="Left" HorizontalAlignment="Left" BorderBrush="{StaticResource AppColor.BorderThin}" BorderThickness="0,0,1,0">
@@ -290,7 +273,7 @@
                                                                 </MultiBinding>
                                                             </Border.Width>
                                                             <TextBlock FontWeight="Bold" HorizontalAlignment="Right" Margin="0,0,6,0" VerticalAlignment="Center" helpers:NegativeAmountHighlight.IsEnabled="True"
-                                                                       Text="{Binding Items, Converter={StaticResource GroupSumConverter}, ConverterParameter=ReturnQuantity}"/>
+                                                                       Text="{Binding Items, Converter={StaticResource GroupSumConverter}, ConverterParameter=PromotionQuantity}"/>
                                                         </Border>
 
                                                         <Border DockPanel.Dock="Left" HorizontalAlignment="Left" BorderBrush="{StaticResource AppColor.BorderThin}" BorderThickness="0,0,1,0">
@@ -301,7 +284,7 @@
                                                                 </MultiBinding>
                                                             </Border.Width>
                                                             <TextBlock FontWeight="Bold" HorizontalAlignment="Right" Margin="0,0,6,0" VerticalAlignment="Center" helpers:NegativeAmountHighlight.IsEnabled="True"
-                                                                       Text="{Binding Items, Converter={StaticResource GroupSumConverter}, ConverterParameter=ReturnValue}"/>
+                                                                       Text="{Binding Items, Converter={StaticResource GroupSumConverter}, ConverterParameter=SalesAmount}"/>
                                                         </Border>
 
                                                         <Border DockPanel.Dock="Left" HorizontalAlignment="Left" BorderBrush="{StaticResource AppColor.BorderThin}" BorderThickness="0,0,1,0">
@@ -312,7 +295,7 @@
                                                                 </MultiBinding>
                                                             </Border.Width>
                                                             <TextBlock FontWeight="Bold" HorizontalAlignment="Right" Margin="0,0,6,0" VerticalAlignment="Center" helpers:NegativeAmountHighlight.IsEnabled="True"
-                                                                       Text="{Binding Items, Converter={StaticResource GroupSumConverter}, ConverterParameter=DiscountValue}"/>
+                                                                       Text="{Binding Items, Converter={StaticResource GroupSumConverter}, ConverterParameter=DiscountAmount}"/>
                                                         </Border>
 
                                                         <Border DockPanel.Dock="Left" HorizontalAlignment="Left" BorderBrush="{StaticResource AppColor.BorderThin}" BorderThickness="0,0,1,0">
@@ -320,6 +303,39 @@
                                                                 <MultiBinding Converter="{StaticResource ColumnSpanWidthConverter}">
                                                                     <Binding Path="Columns[12].ActualWidth" RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
                                                                     <Binding Path="Columns[12].Visibility"  RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
+                                                                </MultiBinding>
+                                                            </Border.Width>
+                                                            <TextBlock FontWeight="Bold" HorizontalAlignment="Right" Margin="0,0,6,0" VerticalAlignment="Center" helpers:NegativeAmountHighlight.IsEnabled="True"
+                                                                       Text="{Binding Items, Converter={StaticResource GroupSumConverter}, ConverterParameter=ReturnQuantity}"/>
+                                                        </Border>
+
+                                                        <Border DockPanel.Dock="Left" HorizontalAlignment="Left" BorderBrush="{StaticResource AppColor.BorderThin}" BorderThickness="0,0,1,0">
+                                                            <Border.Width>
+                                                                <MultiBinding Converter="{StaticResource ColumnSpanWidthConverter}">
+                                                                    <Binding Path="Columns[13].ActualWidth" RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
+                                                                    <Binding Path="Columns[13].Visibility"  RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
+                                                                </MultiBinding>
+                                                            </Border.Width>
+                                                            <TextBlock FontWeight="Bold" HorizontalAlignment="Right" Margin="0,0,6,0" VerticalAlignment="Center" helpers:NegativeAmountHighlight.IsEnabled="True"
+                                                                       Text="{Binding Items, Converter={StaticResource GroupSumConverter}, ConverterParameter=ReturnValue}"/>
+                                                        </Border>
+
+                                                        <Border DockPanel.Dock="Left" HorizontalAlignment="Left" BorderBrush="{StaticResource AppColor.BorderThin}" BorderThickness="0,0,1,0">
+                                                            <Border.Width>
+                                                                <MultiBinding Converter="{StaticResource ColumnSpanWidthConverter}">
+                                                                    <Binding Path="Columns[14].ActualWidth" RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
+                                                                    <Binding Path="Columns[14].Visibility"  RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
+                                                                </MultiBinding>
+                                                            </Border.Width>
+                                                            <TextBlock FontWeight="Bold" HorizontalAlignment="Right" Margin="0,0,6,0" VerticalAlignment="Center" helpers:NegativeAmountHighlight.IsEnabled="True"
+                                                                       Text="{Binding Items, Converter={StaticResource GroupSumConverter}, ConverterParameter=DiscountValue}"/>
+                                                        </Border>
+
+                                                        <Border DockPanel.Dock="Left" HorizontalAlignment="Left" BorderBrush="{StaticResource AppColor.BorderThin}" BorderThickness="0,0,1,0">
+                                                            <Border.Width>
+                                                                <MultiBinding Converter="{StaticResource ColumnSpanWidthConverter}">
+                                                                    <Binding Path="Columns[15].ActualWidth" RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
+                                                                    <Binding Path="Columns[15].Visibility"  RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
                                                                 </MultiBinding>
                                                             </Border.Width>
                                                             <TextBlock FontWeight="Bold" HorizontalAlignment="Right" Margin="0,0,6,0" VerticalAlignment="Center" helpers:NegativeAmountHighlight.IsEnabled="True"
@@ -444,6 +460,41 @@
                         </DataGridTextColumn.HeaderTemplate>
                     </DataGridTextColumn>
 
+                    <!-- 2026-12-31: cột tuỳ chọn — mặc định ẩn, chuột phải tiêu đề cột để hiện. -->
+                    <DataGridTextColumn x:Name="PhoneColumn"
+                                        Header="Số điện thoại"
+                                        Binding="{Binding Phone}"
+                                        Width="120">
+                        <DataGridTextColumn.HeaderTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="Số điện thoại" FontWeight="SemiBold"/>
+                                    <controls:AppTextField Placeholder="Lọc..." HorizontalAlignment="Stretch"
+                                                            Text="{Binding DataContext.FilterPhone, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged, Delay=250}"
+                                                            FontWeight="SemiBold" FontSize="12" Height="22" Margin="0,4,4,2"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTextColumn.HeaderTemplate>
+                    </DataGridTextColumn>
+
+                    <!-- 2026-12-31: cột tuỳ chọn — mặc định ẩn, chuột phải tiêu đề cột để hiện. -->
+                    <DataGridTextColumn x:Name="AddressColumn"
+                                        Header="Địa chỉ"
+                                        Binding="{Binding Address}"
+                                        Width="220">
+                        <DataGridTextColumn.HeaderTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="Địa chỉ" FontWeight="SemiBold"/>
+                                    <controls:AppTextField Placeholder="Lọc..." HorizontalAlignment="Stretch"
+                                                            Text="{Binding DataContext.FilterAddress, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged, Delay=250}"
+                                                            FontWeight="SemiBold" FontSize="12" Height="22" Margin="0,4,4,2"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTextColumn.HeaderTemplate>
+                    </DataGridTextColumn>
+
+
                     <DataGridTextColumn x:Name="QuantitySoldColumn"
                                         Header="Số lượng bán"
                                         Binding="{Binding QuantitySold}"
@@ -478,6 +529,48 @@
                                         </ComboBox>
                                         <controls:AppTextField Grid.Column="1" Placeholder="Giá trị" TextAlignment="Right" HorizontalAlignment="Stretch"
                                                                 Text="{Binding DataContext.QuantitySoldFilter.ValueText, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged, Delay=250}"
+                                                                FontWeight="SemiBold" FontSize="12" Height="22"/>
+                                    </Grid>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTextColumn.HeaderTemplate>
+                    </DataGridTextColumn>
+
+                    <!-- 2026-12-31: Số lượng hàng khuyến mại (không tính vào Số lượng bán) — cột tuỳ chọn, mặc định ẩn. -->
+                    <DataGridTextColumn x:Name="PromotionQuantityColumn"
+                                        Header="Số lượng KM"
+                                        Binding="{Binding PromotionQuantity}"
+                                        Width="110">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="HorizontalAlignment" Value="Right"/>
+                                <Setter Property="VerticalAlignment"   Value="Center"/>
+                                <Setter Property="Padding"             Value="0,0,6,0"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                        <DataGridTextColumn.HeaderTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="Số lượng KM" FontWeight="SemiBold" TextAlignment="Right"/>
+                                    <Grid Margin="0,4,4,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox Grid.Column="0"
+                                                  ItemsSource="{x:Static models:FilterOperatorSymbols.All}"
+                                                  SelectedItem="{Binding DataContext.PromotionQuantityFilter.Operator, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                  Width="34" FontSize="12" Padding="2,0" Margin="0,0,3,0">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Converter={StaticResource FilterOperatorSymbolConverter}}"
+                                                               ToolTip="{Binding Converter={StaticResource FilterOperatorLabelConverter}}"
+                                                               HorizontalAlignment="Center"/>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <controls:AppTextField Grid.Column="1" Placeholder="Giá trị" TextAlignment="Right" HorizontalAlignment="Stretch"
+                                                                Text="{Binding DataContext.PromotionQuantityFilter.ValueText, RelativeSource={RelativeSource AncestorType=DataGrid}, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                                                                 FontWeight="SemiBold" FontSize="12" Height="22"/>
                                     </Grid>
                                 </StackPanel>
@@ -1031,6 +1124,8 @@
                                 </Style>
                             </ColumnDefinition.Style>
                         </ColumnDefinition>
+                        <ColumnDefinition Width="0"/>    <!-- Số điện thoại (cột tuỳ chọn, DataGridFooterSync tự đặt độ rộng) -->
+                        <ColumnDefinition Width="0"/>    <!-- Địa chỉ (cột tuỳ chọn, DataGridFooterSync tự đặt độ rộng) -->
                         <ColumnDefinition>
                             <ColumnDefinition.Style>
                                 <Style TargetType="ColumnDefinition">
@@ -1043,6 +1138,7 @@
                                 </Style>
                             </ColumnDefinition.Style>
                         </ColumnDefinition>
+                        <ColumnDefinition Width="0"/>    <!-- Số lượng KM (cột tuỳ chọn, DataGridFooterSync tự đặt độ rộng) -->
                         <ColumnDefinition Width="125"/>  <!-- Doanh số bán -->
                         <ColumnDefinition Width="115"/>  <!-- Chiết khấu -->
                         <ColumnDefinition>
@@ -1153,63 +1249,70 @@
                                        VerticalAlignment="Center"
                                        Padding="6,10"/>
 
-                    <TextBlock Grid.Column="6"
+                    <TextBlock Grid.Column="8"
                                Text="{Binding TotalQuantitySold}"
                                FontWeight="Bold"
                                TextAlignment="Right"
                                VerticalAlignment="Center"
                                Padding="6,10"/>
 
-                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="7"
-                               Text="{Binding TotalSalesAmount, Converter={StaticResource MoneyConverter}}"
-                               FontWeight="Bold"
-                               TextAlignment="Right"
-                               VerticalAlignment="Center"
-                               Padding="6,10"/>
-
-                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="8"
-                               Text="{Binding TotalDiscountAmount, Converter={StaticResource MoneyConverter}}"
-                               FontWeight="Bold"
-                               TextAlignment="Right"
-                               VerticalAlignment="Center"
-                               Padding="6,10"/>
-
                     <TextBlock Grid.Column="9"
-                               Text="{Binding TotalReturnQuantity}"
+                               Text="{Binding TotalPromotionQuantity}"
                                FontWeight="Bold"
                                TextAlignment="Right"
                                VerticalAlignment="Center"
                                Padding="6,10"/>
 
                     <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="10"
-                               Text="{Binding TotalReturnValue, Converter={StaticResource MoneyConverter}}"
+                               Text="{Binding TotalSalesAmount, Converter={StaticResource MoneyConverter}}"
                                FontWeight="Bold"
                                TextAlignment="Right"
                                VerticalAlignment="Center"
                                Padding="6,10"/>
 
                     <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="11"
+                               Text="{Binding TotalDiscountAmount, Converter={StaticResource MoneyConverter}}"
+                               FontWeight="Bold"
+                               TextAlignment="Right"
+                               VerticalAlignment="Center"
+                               Padding="6,10"/>
+
+                    <TextBlock Grid.Column="12"
+                               Text="{Binding TotalReturnQuantity}"
+                               FontWeight="Bold"
+                               TextAlignment="Right"
+                               VerticalAlignment="Center"
+                               Padding="6,10"/>
+
+                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="13"
+                               Text="{Binding TotalReturnValue, Converter={StaticResource MoneyConverter}}"
+                               FontWeight="Bold"
+                               TextAlignment="Right"
+                               VerticalAlignment="Center"
+                               Padding="6,10"/>
+
+                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="14"
                                Text="{Binding TotalDiscountValue, Converter={StaticResource MoneyConverter}}"
                                FontWeight="Bold"
                                TextAlignment="Right"
                                VerticalAlignment="Center"
                                Padding="6,10"/>
 
-                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="12"
+                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="15"
                                Text="{Binding TotalNetRevenue, Converter={StaticResource MoneyConverter}}"
                                FontWeight="Bold"
                                TextAlignment="Right"
                                VerticalAlignment="Center"
                                Padding="6,10"/>
 
-                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="16"
+                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="19"
                                Text="{Binding TotalCostAmount, Converter={StaticResource MoneyConverter}}"
                                FontWeight="Bold"
                                TextAlignment="Right"
                                VerticalAlignment="Center"
                                Padding="6,10"/>
 
-                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="17"
+                    <TextBlock helpers:NegativeAmountHighlight.IsEnabled="True" Grid.Column="20"
                                Text="{Binding TotalGrossProfit, Converter={StaticResource MoneyConverter}}"
                                FontWeight="Bold"
                                TextAlignment="Right"

@@ -27,6 +27,12 @@ public class SalesOrderReportLineItem
     public int      ReturnQuantity { get; init; }   // Tổng số lượng trả lại
     public decimal  ReturnValue    { get; init; }   // Giá trị trả lại
 
+    // 2026-12-31: cột tuỳ chọn (chuột phải tiêu đề cột để ẩn/hiện).
+    public string   CustomerPhone     { get; init; } = "";
+    public string   CustomerAddress   { get; init; } = "";
+    public bool     IsPromotion       { get; init; }
+    public int      PromotionQuantity { get; init; }   // Số lượng KM (hàng khuyến mại không thu tiền)
+
     // "Giá trị giảm giá" (giảm giá riêng, khác chiết khấu) chưa được model trong domain — luôn 0,
     // giống báo cáo tổng hợp (xem Sales/docs/sales.md BE).
     public decimal  PriceReductionValue => 0m;
@@ -52,5 +58,9 @@ public class SalesOrderReportLineItem
         DiscountAmount = dto.DiscountAmount,
         ReturnQuantity = dto.ReturnQuantity,
         ReturnValue    = dto.ReturnValue,
+        CustomerPhone     = dto.CustomerPhone ?? "",
+        CustomerAddress   = dto.CustomerAddress ?? "",
+        IsPromotion       = dto.IsPromotion,
+        PromotionQuantity = dto.PromotionQuantity,
     };
 }

@@ -2,6 +2,7 @@
 // Copyright © 2026 DesktopLamour. All rights reserved.
 
 using DesktopLamour.Core.Storage;
+using DesktopLamour.Core.Update;
 using DesktopLamour.Features.HomePage.AccountSettings.Data.Cache;
 using DesktopLamour.Features.HomePage.Categories.Data.Cache;
 using DesktopLamour.Features.HomePage.Customers.Data.Cache;
@@ -19,6 +20,8 @@ public static class RealtimeServiceCollectionExtensions
 {
     public static IServiceCollection AddRealtimeModule(this IServiceCollection services, string serverUrl)
     {
+        services.AddSingleton<IUpdateNotifier>(_ => new UpdateNotifier(serverUrl));
+
         services.AddSingleton<IRealtimeSyncService>(sp => new RealtimeSyncService(
             sp.GetRequiredService<IAuthTokenStorage>(),
             sp.GetRequiredService<ICustomerCacheStore>(),
@@ -31,6 +34,7 @@ public static class RealtimeServiceCollectionExtensions
             sp.GetRequiredService<IWarehouseSettingCacheStore>(),
             sp.GetRequiredService<IDepartmentCacheStore>(),
             sp.GetRequiredService<IExpenseCategoryCacheStore>(),
+            sp.GetRequiredService<IUpdateNotifier>(),
             sp.GetRequiredService<ILogger<RealtimeSyncService>>(),
             serverUrl));
 

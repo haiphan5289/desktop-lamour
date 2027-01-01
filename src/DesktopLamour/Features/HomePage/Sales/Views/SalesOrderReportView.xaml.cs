@@ -2,7 +2,9 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using DesktopLamour.Features.HomePage.Sales.Domain.Models;
 using DesktopLamour.Features.HomePage.Sales.ViewModels;
 using DesktopLamour.Shared.Helpers;
@@ -23,7 +25,20 @@ public partial class SalesOrderReportView : UserControl
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         UpdateColumnVisibility();
         UpdateColumnHeaders();
+        _viewModel.ExportColumnsProvider = GetVisibleExportColumns;
     }
+
+    // Cột đang HIỆN trên lưới, đúng thứ tự hiển thị (kể cả khi người dùng kéo đổi chỗ cột) — để
+    // file Excel xuất ra khớp màn hình.
+    private IReadOnlyList<ReportExportColumn> GetVisibleExportColumns() =>
+        ReportGrid.Columns
+            .Where(c => c.Visibility == Visibility.Visible)
+            .OrderBy(c => c.DisplayIndex)
+            .OfType<DataGridBoundColumn>()
+            .Select(c => (Header: c.Header?.ToString() ?? "", Path: (c.Binding as System.Windows.Data.Binding)?.Path?.Path))
+            .Where(c => !string.IsNullOrEmpty(c.Path))
+            .Select(c => new ReportExportColumn(c.Header, c.Path!))
+            .ToList();
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -32,7 +47,11 @@ public partial class SalesOrderReportView : UserControl
                            or nameof(SalesOrderReportViewModel.IsOuterColumnVisible)
                            or nameof(SalesOrderReportViewModel.IsProfitColumnsVisible)
                            or nameof(SalesOrderReportViewModel.IsMiddleColumnVisible)
-                           or nameof(SalesOrderReportViewModel.IsCustomerAddressColumnsVisible))
+                           or nameof(SalesOrderReportViewModel.IsCustomerAddressColumnsVisible)
+                           or nameof(SalesOrderReportViewModel.IsPhoneColumnAvailable)
+                           or nameof(SalesOrderReportViewModel.IsAddressColumnAvailable)
+                           or nameof(SalesOrderReportViewModel.IsPromotionColumnAvailable)
+                           or nameof(SalesOrderReportViewModel.CurrentFilter))
             UpdateColumnVisibility();
         if (e.PropertyName is nameof(SalesOrderReportViewModel.InnerCodeLabel)
                            or nameof(SalesOrderReportViewModel.InnerNameLabel)
@@ -41,39 +60,93 @@ public partial class SalesOrderReportView : UserControl
             UpdateColumnHeaders();
     }
 
+    // 2026-12-31: cột hiện = (report này CÓ cột đó) VÀ (người dùng đang tích hiện cột đó ở menu chuột
+    // phải tiêu đề cột — giống MISA). Lựa chọn nhớ theo từng loại báo cáo trên máy này
+    // (ReportColumnPreferences). Cột mới SĐT/Địa chỉ/Số lượng KM mặc định ẩn, mọi cột khác mặc định hiện.
+    private string ReportKey => _viewModel.CurrentFilter?.ReportType ?? SalesOrderReportTypes.ByProduct;
+
+    private static string ColumnKey(DataGridColumn column) =>
+        (column as DataGridBoundColumn)?.Binding is System.Windows.Data.Binding b ? b.Path.Path : column.Header?.ToString() ?? "";
+
+    private bool IsDefaultVisible(DataGridColumn column) =>
+        column != PhoneColumn && column != AddressColumn && column != PromotionQuantityColumn;
+
+    // Report đang chọn có cột này không — theo bảng cấu hình cột của từng loại báo cáo (ViewModel).
+    private bool IsAvailable(DataGridColumn column)
+    {
+        // Số lượng bán/SL trả lại chỉ có ý nghĩa khi report có dimension Mặt hàng — đi cùng ĐVT
+        // (IsUnitColumnVisible), khớp bộ cột MISA của report "theo nhân viên và khách hàng".
+        if (column == UnitColumn || column == QuantitySoldColumn || column == ReturnQuantityColumn)
+            return _viewModel.IsUnitColumnVisible;
+        if (column == PromotionQuantityColumn)  return _viewModel.IsPromotionColumnAvailable;
+        if (column == PhoneColumn)              return _viewModel.IsPhoneColumnAvailable;
+        if (column == AddressColumn)            return _viewModel.IsAddressColumnAvailable;
+        if (column == CustomerGroupNameColumn)  return _viewModel.IsCustomerGroupColumnVisible;
+        // OuterCode/OuterName chỉ ẩn khi report gom nhóm dạng cây (danh tính NGOÀI đã nằm ở header nhóm).
+        if (column == OuterCodeColumn || column == OuterNameColumn) return _viewModel.IsOuterColumnVisible;
+        // Tiền vốn/Lãi gộp/Tỷ lệ lãi gộp (%) — ẩn ở report "Mặt hàng" đơn thuần.
+        if (column == CostAmountColumn || column == GrossProfitColumn || column == GrossProfitRateColumn)
+            return _viewModel.IsProfitColumnsVisible;
+        // "Tên khách hàng" (dimension GIỮA) — chỉ report 3 chiều cố định.
+        if (column == MiddleNameColumn) return _viewModel.IsMiddleColumnVisible;
+        // Tỉnh/Thành phố · Quận/Huyện · Xã/Phường — chỉ report "Khách hàng" đơn thuần.
+        if (column == CustomerProvinceColumn || column == CustomerDistrictColumn || column == CustomerWardColumn)
+            return _viewModel.IsCustomerAddressColumnsVisible;
+        return true;
+    }
+
     private void UpdateColumnVisibility()
     {
-        // Số lượng bán/SL trả lại chỉ có ý nghĩa khi report có dimension Mặt hàng — ẩn cùng lúc
-        // với ĐVT (IsUnitColumnVisible) để khớp đúng bộ cột report "theo nhân viên và khách hàng"
-        // của MISA (report đó hoàn toàn không có 3 cột này).
-        var productMetricsVisibility = _viewModel.IsUnitColumnVisible ? Visibility.Visible : Visibility.Collapsed;
-        UnitColumn.Visibility         = productMetricsVisibility;
-        QuantitySoldColumn.Visibility = productMetricsVisibility;
-        ReturnQuantityColumn.Visibility = productMetricsVisibility;
-        CustomerGroupNameColumn.Visibility =
-            _viewModel.IsCustomerGroupColumnVisible ? Visibility.Visible : Visibility.Collapsed;
-        // 2026-09-18: OuterCode/OuterName (Mã/Tên của dimension NGOÀI) chỉ ẩn khi report đang gom
-        // nhóm dạng cây (IsOuterColumnVisible=false lúc đó — xem RebuildDisplayRows, danh tính NGOÀI
-        // đã hiện sẵn trong header nhóm Expander nên hiện lại thành cột phẳng sẽ dư thừa). Các report
-        // 2 chiều KHÁC (bảng phẳng, không gom nhóm) vẫn hiện 2 cột này bình thường.
-        var outerVisibility = _viewModel.IsOuterColumnVisible ? Visibility.Visible : Visibility.Collapsed;
-        OuterCodeColumn.Visibility = outerVisibility;
-        OuterNameColumn.Visibility = outerVisibility;
+        foreach (var column in ReportGrid.Columns)
+        {
+            var visible = IsAvailable(column)
+                && ReportColumnPreferences.IsVisible(ReportKey, ColumnKey(column), IsDefaultVisible(column));
+            column.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
 
-        // 2026-09-18: Tiền vốn/Lãi gộp/Tỷ lệ lãi gộp (%) — ẩn CHỈ ở report "Mặt hàng" đơn thuần.
-        var profitVisibility = _viewModel.IsProfitColumnsVisible ? Visibility.Visible : Visibility.Collapsed;
-        CostAmountColumn.Visibility      = profitVisibility;
-        GrossProfitColumn.Visibility     = profitVisibility;
-        GrossProfitRateColumn.Visibility = profitVisibility;
+    // Chuột phải vào tiêu đề cột → danh sách các cột của báo cáo này, tích để hiện / bỏ tích để ẩn.
+    // Chuột phải trong ô Lọc... thì để nguyên menu Cắt/Dán của ô nhập.
+    private void ReportGrid_PreviewMouseRightButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        var source = e.OriginalSource as DependencyObject;
+        DataGridColumnHeader? header = null;
+        for (var d = source; d is not null; d = VisualTreeHelper.GetParent(d))
+        {
+            if (d is TextBox) return;
+            if (d is DataGridColumnHeader h) { header = h; break; }
+            if (d is DataGridRow or DataGrid) return;
+        }
+        if (header is null) return;
 
-        // 2026-09-18: "Tên khách hàng" (dimension GIỮA) — chỉ hiện ở report 3 chiều cố định.
-        MiddleNameColumn.Visibility = _viewModel.IsMiddleColumnVisible ? Visibility.Visible : Visibility.Collapsed;
-
-        // 2026-09-18: Tỉnh/Thành phố · Quận/Huyện · Xã/Phường — chỉ hiện ở report "Khách hàng" đơn thuần.
-        var addressVisibility = _viewModel.IsCustomerAddressColumnsVisible ? Visibility.Visible : Visibility.Collapsed;
-        CustomerProvinceColumn.Visibility = addressVisibility;
-        CustomerDistrictColumn.Visibility = addressVisibility;
-        CustomerWardColumn.Visibility     = addressVisibility;
+        var menu = new ContextMenu();
+        var available = ReportGrid.Columns.Where(IsAvailable).OrderBy(c => c.DisplayIndex).ToList();
+        foreach (var column in available)
+        {
+            var item = new MenuItem
+            {
+                Header      = column.Header?.ToString() ?? "",
+                IsCheckable = true,
+                IsChecked   = column.Visibility == Visibility.Visible,
+                StaysOpenOnClick = true,
+            };
+            var target = column;
+            item.Click += (_, _) =>
+            {
+                // Không cho ẩn cột cuối cùng còn hiện — lưới trống hết cột thì không bấm lại được.
+                if (!item.IsChecked && available.Count(c => c.Visibility == Visibility.Visible) <= 1)
+                {
+                    item.IsChecked = true;
+                    return;
+                }
+                ReportColumnPreferences.SetVisible(ReportKey, ColumnKey(target), item.IsChecked);
+                UpdateColumnVisibility();
+            };
+            menu.Items.Add(item);
+        }
+        menu.PlacementTarget = header;
+        menu.IsOpen = true;
+        e.Handled = true;
     }
 
     // "Mã hàng"/"Tên hàng" là header cứng trong XAML nhưng dữ liệu là danh tính của dimension

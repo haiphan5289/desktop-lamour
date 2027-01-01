@@ -31,4 +31,8 @@ public class SalesOrderSummaryLineDto
     [JsonPropertyName("gross_profit")]        public decimal  GrossProfit       { get; set; }
     [JsonPropertyName("gross_profit_rate")]   public decimal  GrossProfitRate   { get; set; }
     [JsonPropertyName("customer_group_name")] public string?  CustomerGroupName { get; set; }
+    [JsonPropertyName("customer_phone")]      public string?  CustomerPhone     { get; set; }
+    [JsonPropertyName("customer_address")]    public string?  CustomerAddress   { get; set; }
+    [JsonPropertyName("employee_phone")]      public string?  EmployeePhone     { get; set; }
+    [JsonPropertyName("promotion_quantity")]  public int      PromotionQuantity { get; set; }
 }

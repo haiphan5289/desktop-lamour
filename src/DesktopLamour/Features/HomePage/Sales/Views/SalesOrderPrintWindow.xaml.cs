@@ -40,18 +40,22 @@ public partial class SalesOrderPrintWindow : Window
         PreviewPages.Children.Clear();
         for (var i = 0; i < paginator.PageCount; i++)
         {
+            var pageView = new DocumentPageView
+            {
+                DocumentPaginator = paginator,
+                PageNumber        = i,
+                Width             = A5PageWidth,
+                Height            = A5PageHeight,
+            };
+            // Đường kẻ bảng vẽ theo từng điểm ảnh (không khử răng cưa) → mọi đường đều 1 điểm ảnh
+            // rõ nét, không có đường mờ/mất tuỳ vị trí rơi vào nửa điểm ảnh. Chữ không bị ảnh hưởng.
+            RenderOptions.SetEdgeMode(pageView, EdgeMode.Aliased);
             PreviewPages.Children.Add(new Border
             {
                 Background = Brushes.White,
                 Margin     = new Thickness(0, 0, 0, 16),
                 Effect     = new DropShadowEffect { Color = Colors.Black, Direction = 270, ShadowDepth = 2, BlurRadius = 10, Opacity = 0.25 },
-                Child      = new DocumentPageView
-                {
-                    DocumentPaginator = paginator,
-                    PageNumber        = i,
-                    Width             = A5PageWidth,
-                    Height            = A5PageHeight,
-                },
+                Child      = pageView,
             });
         }
     }
@@ -121,11 +125,12 @@ public partial class SalesOrderPrintWindow : Window
     private static readonly double A5PageWidth  = 148 * MmToDip;
     private static readonly double A5PageHeight = 210 * MmToDip;
 
-    // STT | TÊN SẢN PHẨM (2 cột vật lý) | SL | ĐƠN GIÁ | CK (%) | THÀNH TIỀN — tổng 490, vừa khít
-    // bề ngang trang A5, muốn nới cột nào phải lấy từ cột khác.
+    // STT | TÊN SẢN PHẨM (2 cột vật lý) | SL | ĐƠN GIÁ | CK (%) | THÀNH TIỀN — tổng 503 = bề ngang
+    // trang A5 trừ 2 lề (559.4 - 2×28 = 503.4), muốn nới cột nào phải lấy từ cột khác.
+    // 2026-12-31: tổng cũ 490 làm lề phải rộng hơn lề trái ~13 — nới phần thiếu vào TÊN SẢN PHẨM (174 → 187).
     // 2026-12-13 (khớp mẫu MISA): chỉ còn 1 cột tiền THÀNH TIỀN (bỏ THUẾ SUẤT, TỔNG CỘNG) — thuế và
     // tổng thanh toán nằm ở 3 dòng cuối bảng, số tiền thẳng dưới cột THÀNH TIỀN.
-    private static readonly int[] ProductTableColumnWidths = { 26, 174, 54, 26, 70, 40, 100 };
+    private static readonly int[] ProductTableColumnWidths = { 26, 187, 54, 26, 70, 40, 100 };
 
     // Số ô "logic" của 1 dòng hàng — ô TÊN SẢN PHẨM chiếm 2 cột vật lý, chỉ để dòng "Thuế suất /
     // Tiền thuế" chia được đôi ở khoảng giữa bảng.
@@ -134,7 +139,8 @@ public partial class SalesOrderPrintWindow : Window
     // Khối thông tin khách hàng (Tên/Điện thoại/Địa chỉ/PT giao hàng/PT thanh toán) — font & khoảng
     // cách dòng cho thoáng như hoá đơn MISA. Dòng Tên khách hàng dùng CustomerInfoFontSize + 1.
     private const double CustomerInfoFontSize = 15;
-    private const double CustomerInfoLineGap  = 8;
+    // 2026-12-30: 8 → 4 để hoá đơn ngắn nằm gọn 1 tờ A5.
+    private const double CustomerInfoLineGap  = 4;
 
     // Số dòng text trong header (tên công ty + 4 dòng thông tin) và LineHeight tương ứng — dùng để
     // tính chiều cao vùng float của logo (xem BuildInvoiceDocument), phải khớp với số Run/LineBreak
@@ -144,10 +150,12 @@ public partial class SalesOrderPrintWindow : Window
 
     private const double PageMargin = 28;
 
+    private const double InvoiceBaseFontSize = 13;
+
     private static FlowDocument CreateDocument() => new()
     {
         FontFamily    = new FontFamily("Segoe UI"),
-        FontSize      = 13,
+        FontSize      = InvoiceBaseFontSize,
         // FlowDocument mặc định TextAlignment = Justify — mọi Paragraph không set alignment
         // riêng (vd headerPara tên công ty, bị wrap cạnh logo) bị kéo giãn khoảng cách chữ để
         // full-justify, gây khoảng trắng lớn bất thường giữa các từ. Các Paragraph cần Center/
@@ -167,10 +175,15 @@ public partial class SalesOrderPrintWindow : Window
     private static FlowDocument BuildInvoiceDocument(
         SalesOrderResponseDto order, string? customerPhone, string? customerAddress)
     {
-        var rows = ProductRows(order);
+        // 2026-12-30: dòng tổng + ghi chú nối tiếp sau dòng hàng trong CÙNG danh sách để chia trang theo
+        // từng dòng — tờ trước được xếp kín (không còn đẩy cả khối tổng sang tờ sau rồi để trống nửa tờ).
+        // Tờ cuối luôn giữ ít nhất 1 dòng của bảng đi kèm ngày + chữ ký.
+        var productRows = ProductRows(order);
+        var rows = productRows.Concat(TailRows(order)).ToList();
 
         List<Block> Page(int start, int count, bool isLast) => BuildPageBlocks(
-            order, customerPhone, customerAddress, rows.GetRange(start, count), start == 0, isLast);
+            order, customerPhone, customerAddress, rows.GetRange(start, count),
+            includeHeaderRow: start < productRows.Count, isFirst: start == 0, isLast: isLast);
 
         bool Fits(int start, int count, bool isLast)
         {
@@ -204,7 +217,7 @@ public partial class SalesOrderPrintWindow : Window
 
     private static List<Block> BuildPageBlocks(
         SalesOrderResponseDto order, string? customerPhone, string? customerAddress,
-        List<Func<TableRow>> rows, bool isFirst, bool isLast)
+        List<Func<TableRow>> rows, bool includeHeaderRow, bool isFirst, bool isLast)
     {
         var content = new List<Block>();
 
@@ -261,7 +274,7 @@ public partial class SalesOrderPrintWindow : Window
             // giữa bị lệch phải. Table thì luôn bỏ qua Floater và chiếm đúng Width khai báo, nên bọc lại
             // 2 dòng vào 1 Table 1-cột full-width (không chia 3 cột như bản gốc) — vừa tránh Floater vừa
             // không còn cột hẹp nào để mã chứng từ bị cắt.
-            const double titleTableWidth = 495;
+            const double titleTableWidth = 503;
             var titleTable = new Table { Margin = new Thickness(0, 4, 0, 0) };
             titleTable.Columns.Add(new TableColumn { Width = new GridLength(titleTableWidth) });
             var titleGroup = new TableRowGroup();
@@ -278,7 +291,7 @@ public partial class SalesOrderPrintWindow : Window
             invoiceNoPara.Inlines.Add(new Run("Số HĐ: "));
             invoiceNoPara.Inlines.Add(new Run(order.DocumentNumber) { Foreground = Brushes.Red, FontWeight = FontWeights.Bold });
             var invoiceNoRow = new TableRow();
-            invoiceNoRow.Cells.Add(new TableCell(invoiceNoPara) { Padding = new Thickness(0, 0, 0, 10) });
+            invoiceNoRow.Cells.Add(new TableCell(invoiceNoPara) { Padding = new Thickness(0, 0, 0, 6) });
             titleGroup.Rows.Add(invoiceNoRow);
 
             titleTable.RowGroups.Add(titleGroup);
@@ -299,9 +312,9 @@ public partial class SalesOrderPrintWindow : Window
             content.Add(new Paragraph(new Run($"Địa chỉ: {customerAddress}")) { FontSize = CustomerInfoFontSize, Margin = new Thickness(0, 0, 0, CustomerInfoLineGap) });
             // "PT giao hàng"/"PT thanh toán": dùng bảng 2 cột cố định thay vì nối chuỗi với khoảng
             // trắng cứng — trước đây vị trí "PT thanh toán" bị xô lệch tuỳ độ dài DeliveryMethod.
-            var deliveryPaymentTable = new Table { CellSpacing = 0, Margin = new Thickness(0, 0, 0, 12) };
-            deliveryPaymentTable.Columns.Add(new TableColumn { Width = new GridLength(245) });
-            deliveryPaymentTable.Columns.Add(new TableColumn { Width = new GridLength(245) });
+            var deliveryPaymentTable = new Table { CellSpacing = 0, Margin = new Thickness(0, 0, 0, 8) };
+            deliveryPaymentTable.Columns.Add(new TableColumn { Width = new GridLength(251) });
+            deliveryPaymentTable.Columns.Add(new TableColumn { Width = new GridLength(252) });
             var deliveryPaymentRow = new TableRow();
             deliveryPaymentRow.Cells.Add(new TableCell(new Paragraph(new Run($"PT giao hàng: {order.DeliveryMethod}")) { FontSize = CustomerInfoFontSize }));
             deliveryPaymentRow.Cells.Add(new TableCell(new Paragraph(new Run($"PT thanh toán: {order.PaymentMethod}")) { FontSize = CustomerInfoFontSize }));
@@ -317,16 +330,51 @@ public partial class SalesOrderPrintWindow : Window
             table.Columns.Add(new TableColumn { Width = new GridLength(width) });
 
         var rowGroup = new TableRowGroup();
-        rowGroup.Rows.Add(HeaderRow("STT", "TÊN SẢN PHẨM", "SL", "ĐƠN GIÁ", "CK (%)", "THÀNH TIỀN"));
+        // Tờ chỉ còn dòng tổng/ghi chú (không còn dòng hàng) thì không lặp hàng tiêu đề cột.
+        if (includeHeaderRow)
+            rowGroup.Rows.Add(HeaderRow("STT", "TÊN SẢN PHẨM", "SL", "ĐƠN GIÁ", "CK (%)", "THÀNH TIỀN"));
 
         foreach (var row in rows) rowGroup.Rows.Add(row());
+        NormalizeTableLines(rowGroup);
 
         table.RowGroups.Add(rowGroup);
-        content.Add(table);
+        if (rowGroup.Rows.Count > 0) content.Add(table);
         if (!isLast) return content;
 
-        // 3 dòng tổng + Ghi chú đơn hàng — thêm làm các hàng cuối của CÙNG bảng sản phẩm (ColumnSpan)
-        // thay vì Table riêng, để mép các hàng liền nhau, không có khoảng cách/border đôi.
+        content.Add(new Paragraph(new Run($"Ngày {order.DocumentDate.Day:D2} Tháng {order.DocumentDate.Month:D2} Năm {order.DocumentDate.Year}"))
+        {
+            TextAlignment = TextAlignment.Right,
+            FontSize      = 14,
+            Margin        = new Thickness(0, 6, 0, 0),
+        });
+
+        var signTable = new Table { CellSpacing = 0, Margin = new Thickness(0) };
+        for (int i = 0; i < 4; i++) signTable.Columns.Add(new TableColumn());
+        var signRow = new TableRow();
+        foreach (var label in new[] { "Thủ kho", "Người nhận hàng", "Nhân viên giao hàng", "Người viết hóa đơn" })
+        {
+            signRow.Cells.Add(new TableCell(new Paragraph(new Bold(new Run(label))) { TextAlignment = TextAlignment.Center, FontSize = 14, Margin = new Thickness(0) })
+            {
+                // Extra bottom padding leaves blank space below the label for an actual signature.
+                Padding = new Thickness(3, 3, 3, 48),
+            });
+        }
+        var signGroup = new TableRowGroup();
+        signGroup.Rows.Add(signRow);
+        signTable.RowGroups.Add(signGroup);
+        content.Add(signTable);
+
+        return content;
+    }
+
+    // Các dòng cuối bảng sau dòng hàng: Cộng tiền hàng / Thuế / (Trừ cọc) / Tổng thanh toán / Ghi chú.
+    // Mỗi phần tử tạo TableRow mới (đo thử trang nhiều lần, TableRow không dùng chung được).
+    private static List<Func<TableRow>> TailRows(SalesOrderResponseDto order)
+    {
+        var rows = new List<Func<TableRow>>();
+
+        // Dòng tổng + Ghi chú là các hàng cuối của CÙNG bảng sản phẩm (ColumnSpan) thay vì Table riêng,
+        // để mép các hàng liền nhau, không có khoảng cách/border đôi.
         //
         // Dòng Trừ cọc là 1 SalesOrderLine bình thường (Thành tiền âm) nên order.TotalAmount +
         // order.TotalTaxAmount đã bao gồm khoản trừ — không cần trừ thêm gì ở đây.
@@ -347,51 +395,32 @@ public partial class SalesOrderPrintWindow : Window
 
         // 2026-12-13 (theo mẫu hoá đơn GTGT người dùng gửi): Cộng tiền hàng / Thuế suất + Tiền thuế /
         // Tổng cộng tiền thanh toán.
-        rowGroup.Rows.Add(TotalRow("Cộng tiền hàng", goodsAmount));
-        rowGroup.Rows.Add(TaxRow(taxRates, order.TotalTaxAmount));
+        rows.Add(() => TotalRow("Cộng tiền hàng", goodsAmount));
+        rows.Add(() => TaxRow(taxRates, order.TotalTaxAmount));
         if (depositDeduction != 0m)
-            rowGroup.Rows.Add(DepositDeductionTotalRow(depositDeduction));
-        rowGroup.Rows.Add(TotalRow("Tổng cộng tiền thanh toán", netGrandTotal));
+            rows.Add(() => DepositDeductionTotalRow(depositDeduction));
+        // 2026-12-30: nhãn tổng thanh toán viết hoa + đậm, cỡ lớn hơn các dòng tổng khác cho nổi bật.
+        rows.Add(() => TotalRow("TỔNG CỘNG TIỀN THANH TOÁN", netGrandTotal, emphasize: true));
 
         // Ghi chú đơn hàng — always rendered as a bordered row, empty or not.
         // 2026-12-14: in đậm lại nhãn "GHI CHÚ ĐƠN HÀNG" theo yêu cầu.
-        var notePara = new Paragraph { Margin = new Thickness(0) };
-        notePara.Inlines.Add(new Bold(new Run("GHI CHÚ ĐƠN HÀNG: ")));
-        notePara.Inlines.Add(new Run(order.Notes ?? string.Empty));
-        var noteRow = new TableRow();
-        noteRow.Cells.Add(new TableCell(notePara)
+        rows.Add(() =>
         {
-            ColumnSpan      = ProductTableColumnWidths.Length,
-            BorderBrush     = Brushes.Black,
-            BorderThickness = new Thickness(0.5),
-            Padding         = new Thickness(6, 5, 6, 5),
-        });
-        rowGroup.Rows.Add(noteRow);
-
-        content.Add(new Paragraph(new Run($"Ngày {order.DocumentDate.Day:D2} Tháng {order.DocumentDate.Month:D2} Năm {order.DocumentDate.Year}"))
-        {
-            TextAlignment = TextAlignment.Right,
-            FontSize      = 14,
-            Margin        = new Thickness(0, 10, 0, 0),
-        });
-
-        var signTable = new Table { CellSpacing = 0, Margin = new Thickness(0) };
-        for (int i = 0; i < 4; i++) signTable.Columns.Add(new TableColumn());
-        var signRow = new TableRow();
-        foreach (var label in new[] { "Thủ kho", "Người nhận hàng", "Nhân viên giao hàng", "Người viết hóa đơn" })
-        {
-            signRow.Cells.Add(new TableCell(new Paragraph(new Bold(new Run(label))) { TextAlignment = TextAlignment.Center, FontSize = 14, Margin = new Thickness(0) })
+            var notePara = new Paragraph { Margin = new Thickness(0) };
+            notePara.Inlines.Add(new Bold(new Run("GHI CHÚ ĐƠN HÀNG: ")));
+            notePara.Inlines.Add(new Run(order.Notes ?? string.Empty));
+            var noteRow = new TableRow();
+            noteRow.Cells.Add(new TableCell(notePara)
             {
-                // Extra bottom padding leaves blank space below the label for an actual signature.
-                Padding = new Thickness(3, 3, 3, 48),
+                ColumnSpan      = ProductTableColumnWidths.Length,
+                BorderBrush     = Brushes.Black,
+                BorderThickness = new Thickness(0.5),
+                Padding         = new Thickness(6, 4, 6, 4),
             });
-        }
-        var signGroup = new TableRowGroup();
-        signGroup.Rows.Add(signRow);
-        signTable.RowGroups.Add(signGroup);
-        content.Add(signTable);
+            return noteRow;
+        });
 
-        return content;
+        return rows;
     }
 
     // Mỗi phần tử tạo ra 1 TableRow mới (TableRow không dùng chung được giữa các document đo thử).
@@ -452,9 +481,16 @@ public partial class SalesOrderPrintWindow : Window
     private const double TotalLabelFontSize = 12;
     private const double TotalValueFontSize = 14;
 
-    private static Paragraph TotalLabel(string label, TextAlignment alignment)
+    private const double GrandTotalLabelFontSize = 13;
+
+    private static Paragraph TotalLabel(string label, TextAlignment alignment, bool emphasize = false)
     {
-        var para = new Paragraph { TextAlignment = alignment, FontSize = TotalLabelFontSize, Margin = new Thickness(0) };
+        var para = new Paragraph
+        {
+            TextAlignment = alignment,
+            FontSize      = emphasize ? GrandTotalLabelFontSize : TotalLabelFontSize,
+            Margin        = new Thickness(0),
+        };
         para.Inlines.Add(new Bold(new Run($"{label}:")));
         return para;
     }
@@ -464,7 +500,7 @@ public partial class SalesOrderPrintWindow : Window
         ColumnSpan      = columnSpan,
         BorderBrush     = Brushes.Black,
         BorderThickness = border,
-        Padding         = new Thickness(3, 6, 3, 6),
+        Padding         = new Thickness(3, 4, 3, 4),
     };
 
     private static TableCell TotalValueCell(decimal value) => BorderedCell(
@@ -476,10 +512,10 @@ public partial class SalesOrderPrintWindow : Window
         },
         1, new Thickness(0.5));
 
-    private static TableRow TotalRow(string label, decimal value)
+    private static TableRow TotalRow(string label, decimal value, bool emphasize = false)
     {
         var row = new TableRow();
-        row.Cells.Add(BorderedCell(TotalLabel(label, TextAlignment.Right),
+        row.Cells.Add(BorderedCell(TotalLabel(label, TextAlignment.Right, emphasize),
             ProductTableColumnWidths.Length - 1, new Thickness(0.5)));
         row.Cells.Add(TotalValueCell(value));
         return row;
@@ -537,7 +573,7 @@ public partial class SalesOrderPrintWindow : Window
                 // Padding ngang giảm còn 2 (trước 4) để bù chỗ cho font size lớn hơn (11 → 12) trong
                 // các cột hẹp cố định (CK/ĐƠN GIÁ/THÀNH TIỀN/TỔNG CỘNG) mà không phải nới thêm bề rộng
                 // cột — bảng đã gần kín bề ngang trang A5, không còn nhiều chỗ trống để nới.
-                Padding         = new Thickness(1, 6, 1, 6),
+                Padding         = new Thickness(1, 4, 1, 4),
                 BorderBrush     = Brushes.Black,
                 BorderThickness = new Thickness(0.5),
             };
@@ -564,7 +600,7 @@ public partial class SalesOrderPrintWindow : Window
             if (isNarrowColumn) para.FontSize = NarrowColumnFontSize;
             var cell = new TableCell(para)
             {
-                Padding         = new Thickness(1, 6, isMoneyColumn ? 3 : 1, 6),
+                Padding         = new Thickness(1, 4, isMoneyColumn ? 3 : 1, 4),
                 BorderBrush     = Brushes.Black,
                 BorderThickness = new Thickness(0.5),
             };
@@ -593,6 +629,47 @@ public partial class SalesOrderPrintWindow : Window
             },
             1, new Thickness(0.5)));
         return row;
+    }
+
+    // 2026-12-29: nét kẻ bảng không đều (có đường đậm, có đường mờ/mất). Hai nguyên nhân:
+    //  (1) mỗi ô tự vẽ viền 0,5 và FlowDocument KHÔNG gộp viền ô kề nhau → đường giữa các ô dày 1,0
+    //      còn đường ngoài cùng chỉ 0,5;
+    //  (2) chiều cao dòng lẻ (line height tự tính ≈17,29) nên đường kẻ rơi vào nửa điểm ảnh → bị mờ.
+    // Chuẩn hoá lại sau khi dựng xong các dòng: mỗi đường chỉ do MỘT ô vẽ (phải/dưới của ô, cộng
+    // trái của ô đầu dòng và trên của dòng đầu bảng), cùng độ dày LineThickness; line height của mọi
+    // đoạn trong ô là số nguyên nên các đường kẻ luôn nằm trên ranh giới điểm ảnh.
+    private const double LineThickness = 1.0;
+    // Segoe UI: line spacing = 1,33 × cỡ chữ.
+    private const double LineSpacingFactor = 1.33;
+
+    private static void NormalizeTableLines(TableRowGroup group)
+    {
+        for (var r = 0; r < group.Rows.Count; r++)
+        {
+            var cells = group.Rows[r].Cells;
+            for (var c = 0; c < cells.Count; c++)
+            {
+                var cell = cells[c];
+                var b    = cell.BorderThickness;
+                // Ô bên trái đã vẽ đường phải → ô này không vẽ trùng đường trái (trừ khi ô kia không có đường phải).
+                var leftDrawnByNeighbour = c > 0 && cells[c - 1].BorderThickness.Right > 0;
+                cell.BorderThickness = new Thickness(
+                    left:   b.Left   > 0 && !leftDrawnByNeighbour ? LineThickness : 0,
+                    top:    b.Top    > 0 && r == 0                ? LineThickness : 0,
+                    right:  b.Right  > 0                          ? LineThickness : 0,
+                    bottom: b.Bottom > 0                          ? LineThickness : 0);
+
+                foreach (var block in cell.Blocks)
+                {
+                    if (block is not Paragraph para) continue;
+                    var fontSize = para.ReadLocalValue(TextElement.FontSizeProperty) is double local
+                        ? local
+                        : InvoiceBaseFontSize;
+                    para.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+                    para.LineHeight           = Math.Round(fontSize * LineSpacingFactor);
+                }
+            }
+        }
     }
 
     private static string FormatMoney(decimal value) => value.ToString("N0", CultureInfo.GetCultureInfo("vi-VN"));

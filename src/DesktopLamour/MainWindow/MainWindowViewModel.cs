@@ -22,10 +22,26 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private object? _currentContent;
     [ObservableProperty] private bool    _isLoggedIn;
 
-    // Version build = thời điểm file DLL được build (ghi đè mỗi lần dotnet build/publish) —
-    // hiển thị trên top bar để biết bản đang chạy build lúc nào, khỏi phải hỏi qua lại khi debug.
-    public string BuildVersion { get; } =
-        File.GetLastWriteTime(Assembly.GetExecutingAssembly().Location).ToString("yyyyMMddHHmmss");
+    // Phiên bản hiển thị trên top bar: ưu tiên version.txt cạnh exe (số mà tự cập nhật dùng để so với
+    // máy chủ — do publish-wpf-utm.ps1 ghi). Bản dev không có file này → dùng giờ sửa DLL như trước.
+    public string BuildVersion { get; } = ReadBuildVersion();
+
+    private static string ReadBuildVersion()
+    {
+        try
+        {
+            var versionFile = Path.Combine(AppContext.BaseDirectory, "version.txt");
+            if (File.Exists(versionFile))
+            {
+                var version = File.ReadAllText(versionFile).Trim();
+                if (version.Length > 0) return version;
+            }
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+
+        return File.GetLastWriteTime(Assembly.GetExecutingAssembly().Location).ToString("yyyyMMddHHmmss");
+    }
 
     public MainWindowViewModel(IAuthTokenStorage tokenStorage, INavigationService navigationService, IPostLoginSyncService postLoginSync)
     {

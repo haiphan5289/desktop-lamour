@@ -29,6 +29,10 @@ public class SalesOrderSummaryLineItem
     public decimal GrossProfit       { get; init; }
     public decimal GrossProfitRate   { get; init; }
     public string  CustomerGroupName { get; init; } = "";
+    public string  CustomerPhone     { get; init; } = "";
+    public string  CustomerAddress   { get; init; } = "";
+    public string  EmployeePhone     { get; init; } = "";
+    public int     PromotionQuantity { get; init; }
 
     public static SalesOrderSummaryLineItem FromDto(SalesOrderSummaryLineDto dto) => new()
     {
@@ -56,5 +60,9 @@ public class SalesOrderSummaryLineItem
         GrossProfit       = dto.GrossProfit,
         GrossProfitRate   = dto.GrossProfitRate,
         CustomerGroupName = dto.CustomerGroupName ?? "",
+        CustomerPhone     = dto.CustomerPhone ?? "",
+        CustomerAddress   = dto.CustomerAddress ?? "",
+        EmployeePhone     = dto.EmployeePhone ?? "",
+        PromotionQuantity = dto.PromotionQuantity,
     };
 }

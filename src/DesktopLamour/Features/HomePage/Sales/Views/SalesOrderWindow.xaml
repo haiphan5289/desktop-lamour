@@ -421,7 +421,12 @@
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
+                    <!-- 2026-12-30: tắt ảo hoá dòng + cuộn mượt theo pixel — trước đó cuộn thì dòng dựng không kịp,
+                         hiện dòng trống (chỉ còn ô tick). Chứng từ chỉ vài chục dòng nên dựng sẵn hết không chậm. -->
                     <DataGrid x:Name="LinesDataGrid"
+                              EnableRowVirtualization="False"
+                              VirtualizingPanel.IsVirtualizing="False"
+                              ScrollViewer.CanContentScroll="False"
                               ItemsSource="{Binding Lines}"
                               AutoGenerateColumns="False"
                               CanUserAddRows="False"

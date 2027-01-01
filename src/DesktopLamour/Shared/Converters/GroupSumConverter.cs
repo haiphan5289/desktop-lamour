@@ -20,6 +20,7 @@ public class GroupSumConverter : IValueConverter
             "SalesAmount"    => MoneyFormat.Format(rows.Sum(r => r.SalesAmount)),
             "DiscountAmount" => MoneyFormat.Format(rows.Sum(r => r.DiscountAmount)),
             "ReturnQuantity" => rows.Sum(r => r.ReturnQuantity).ToString(),
+            "PromotionQuantity" => rows.Sum(r => r.PromotionQuantity).ToString(),
             "ReturnValue"    => MoneyFormat.Format(rows.Sum(r => r.ReturnValue)),
             "DiscountValue"  => MoneyFormat.Format(rows.Sum(r => r.DiscountValue)),
             "NetRevenue"     => MoneyFormat.Format(rows.Sum(r => r.NetRevenue)),
